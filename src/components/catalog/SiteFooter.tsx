@@ -1,0 +1,42 @@
+import { Instagram, MapPin, MessageCircle } from "lucide-react";
+
+import { brand } from "@/data/brand";
+
+import { StarIcon } from "./Stars";
+
+export function SiteFooter() {
+  return (
+    <footer className="relative overflow-hidden bg-chocolate text-chocolate-foreground">
+      <div className="mx-auto flex max-w-6xl flex-col items-center gap-4 px-5 py-12 text-center">
+        <div className="flex items-center gap-2 text-caramel">
+          <StarIcon className="size-3" />
+          <StarIcon className="size-4" />
+          <StarIcon className="size-3" />
+        </div>
+        <p className="font-display text-2xl font-semibold">{brand.name}</p>
+        <p className="max-w-sm text-sm opacity-80">{brand.tagline}</p>
+        <div className="flex flex-wrap justify-center gap-3 text-sm">
+          <a
+            href={brand.instagramUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-2 rounded-full bg-chocolate-foreground/10 px-4 py-2 font-semibold transition-colors hover:bg-chocolate-foreground/20"
+          >
+            <Instagram className="size-4" /> {brand.instagramHandle}
+          </a>
+          <a
+            href={`https://wa.me/${brand.whatsappNumber}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-2 rounded-full bg-chocolate-foreground/10 px-4 py-2 font-semibold transition-colors hover:bg-chocolate-foreground/20"
+          >
+            <MessageCircle className="size-4" /> {brand.whatsappDisplay}
+          </a>
+        </div>
+        <p className="inline-flex items-center gap-1 text-xs opacity-70">
+          <MapPin className="size-3.5" /> {brand.location}
+        </p>
+      </div>
+    </footer>
+  );
+}

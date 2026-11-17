@@ -16,12 +16,20 @@ const buttonVariants = cva(
         secondary: "bg-secondary text-secondary-foreground shadow-sm hover:bg-secondary/80",
         ghost: "hover:bg-accent hover:text-accent-foreground",
         link: "text-primary underline-offset-4 hover:underline",
+        festive:
+          "rounded-full bg-primary font-display font-semibold tracking-wide text-primary-foreground shadow-festive hover:bg-primary/90 active:scale-[0.98] transition-transform",
+        chocolate:
+          "rounded-full bg-chocolate font-display font-semibold text-chocolate-foreground hover:bg-chocolate/90",
+        qty: "rounded-full border-2 border-chocolate/20 bg-card text-chocolate hover:border-primary hover:text-primary active:scale-95",
+        qtyAdd: "rounded-full bg-primary text-primary-foreground shadow-festive hover:bg-primary/90 active:scale-95",
       },
       size: {
         default: "h-9 px-4 py-2",
         sm: "h-8 rounded-md px-3 text-xs",
         lg: "h-10 rounded-md px-8",
         icon: "h-9 w-9",
+        xl: "h-14 px-8 text-base",
+        qty: "h-10 w-10 [&_svg]:size-4",
       },
     },
     defaultVariants: {

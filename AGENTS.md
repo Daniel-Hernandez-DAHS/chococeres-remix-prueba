@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- Single-page catalog with no database: orders are sent only as a pre-filled WhatsApp message (wa.me link). Why: the business takes orders by WhatsApp.
+- Products live in `src/data/products.ts` and brand info (logo, WhatsApp, Instagram) in `src/data/brand.ts`; images are optional (`null` shows a styled placeholder). Why: the owner edits data and adds photos later without touching components.
+- Order rules (totals, message format, min delivery date, phone validation) live in `src/lib/order.ts` with zod and are covered by `src/lib/order.test.ts`. Why: one tested source of truth for the order.

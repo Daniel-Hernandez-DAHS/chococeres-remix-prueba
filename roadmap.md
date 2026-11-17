@@ -1,0 +1,14 @@
+# Roadmap — Catálogo Navideño Chococeres
+
+- [x] Design system (chocolate, caramelo, crema, rojo; Fredoka + Nunito)
+- [x] Portada navideña con espacio de logo vacío
+- [x] Catálogo con productos de ejemplo editables (archivo de datos)
+- [x] Resumen del pedido (barra fija en celular)
+- [x] Formulario de entrega + validación zod + mensaje de WhatsApp
+- [x] Pie con Instagram, fecha mínima (1 día), nota para tarjeta
+- [x] Título/descripción de la página
+- [x] Pruebas de reglas (total, mensaje, fecha mínima, teléfono)
+- [x] Quitar fotos generadas; espacios para fotos
+- [ ] Bloqueado: logo real — el cliente lo sube después
+- [ ] Bloqueado: fotos reales (productos) — el cliente las sube después
+- [ ] Bloqueado: productos y precios reales
