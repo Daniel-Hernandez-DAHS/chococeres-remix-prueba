@@ -276,7 +276,7 @@ export function OrderForm({ lines }: { lines: CartLine[] }) {
       <Button type="submit" variant="festive" size="xl" className="w-full">
         <MessageCircle className="!size-5" /> Enviar pedido por WhatsApp
       </Button>
-      <p className="text-center text-xs text-muted-foreground">
+      <p className="text-center text-xs font-semibold text-muted-foreground">
         Se abrirá WhatsApp con tu pedido listo. Solo tienes que darle enviar.
       </p>
     </form>
