@@ -36,6 +36,9 @@ export function minDeliveryDate(now: Date = new Date()): Date {
   return startOfDay(addDays(now, MIN_DAYS_AHEAD));
 }
 
+/** Rellenos disponibles para los chocolates */
+export const FILLINGS = ["Maní", "Oreo", "Quipitos", "Caramelo salado"] as const;
+
 /** Horarios de entrega disponibles, cada 30 minutos de 8:00 a.m. a 6:00 p.m. */
 export const TIME_SLOTS: string[] = Array.from({ length: 21 }, (_, i) => {
   const minutes = 8 * 60 + i * 30;
@@ -83,6 +86,7 @@ export function createOrderSchema(now: Date = new Date()) {
       .string()
       .min(1, "Elige la hora aproximada")
       .refine((t) => TIME_SLOTS.includes(t), "Elige una hora de la lista"),
+    filling: z.string().trim().max(60, "Máximo 60 caracteres"),
     giftNote: z.string().trim().max(200, "Máximo 200 caracteres"),
   });
 }
@@ -97,6 +101,7 @@ export function buildOrderMessage(details: OrderDetails, lines: CartLine[]): str
     `Dirección: ${details.address}`,
     `Referencias: ${details.references}`,
     `Entrega: ${format(details.date, "dd/MM/yyyy")} ${formatTime12(details.time)}`,
+    details.filling ? `Relleno o color: ${details.filling}` : null,
     details.giftNote ? `Nota para la tarjeta: ${details.giftNote}` : null,
     "Pedido:",
     ...lines.map((l) => `- ${l.quantity} x ${l.product.name} (${formatCOP(l.product.price)})`),

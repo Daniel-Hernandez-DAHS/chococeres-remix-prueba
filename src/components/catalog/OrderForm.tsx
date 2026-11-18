@@ -5,6 +5,15 @@ import { type ReactNode, useState } from "react";
 import { es } from "react-day-picker/locale";
 import { toast } from "sonner";
 
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Input } from "@/components/ui/input";
@@ -17,6 +26,7 @@ import {
   buildWhatsAppUrl,
   type CartLine,
   createOrderSchema,
+  FILLINGS,
   formatTime12,
   minDeliveryDate,
   TIME_SLOTS,
@@ -30,6 +40,7 @@ type FormState = {
   references: string;
   date: Date | undefined;
   time: string;
+  filling: string;
   giftNote: string;
 };
 
@@ -42,6 +53,7 @@ const initial: FormState = {
   references: "",
   date: undefined,
   time: "",
+  filling: "",
   giftNote: "",
 };
 
@@ -79,6 +91,7 @@ export function OrderForm({ lines }: { lines: CartLine[] }) {
   const [form, setForm] = useState<FormState>(initial);
   const [errors, setErrors] = useState<Errors>({});
   const [dateOpen, setDateOpen] = useState(false);
+  const [pendingMessage, setPendingMessage] = useState<string | null>(null);
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) => {
     setForm((f) => ({ ...f, [key]: value }));
@@ -110,13 +123,19 @@ export function OrderForm({ lines }: { lines: CartLine[] }) {
 
     if (!result.success) return;
 
-    const message = buildOrderMessage(result.data, lines);
-    window.open(buildWhatsAppUrl(message), "_blank", "noopener,noreferrer");
+    setPendingMessage(buildOrderMessage(result.data, lines));
+  };
+
+  const confirmOrder = () => {
+    if (!pendingMessage) return;
+    window.open(buildWhatsAppUrl(pendingMessage), "_blank", "noopener,noreferrer");
+    setPendingMessage(null);
   };
 
   const minDate = minDeliveryDate();
 
   return (
+    <>
     <form onSubmit={handleSubmit} noValidate className="space-y-4 rounded-3xl border border-border bg-card p-5 shadow-card">
       <h2 className="text-xl font-semibold text-chocolate">Datos de entrega</h2>
 
@@ -226,6 +245,22 @@ export function OrderForm({ lines }: { lines: CartLine[] }) {
       </div>
       <p className="-mt-2 text-xs text-muted-foreground">Recibimos pedidos con al menos 1 día de anticipación.</p>
 
+      <Field id="field-filling" label="Relleno o color específico" hint="opcional" error={errors.filling}>
+        <Select value={form.filling} onValueChange={(v) => set("filling", v === "ninguno" ? "" : v)}>
+          <SelectTrigger id="field-filling" aria-invalid={!!errors.filling} className={cn(inputClass, "w-full")}>
+            <SelectValue placeholder="Elegir" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="ninguno">Sin preferencia</SelectItem>
+            {FILLINGS.map((f) => (
+              <SelectItem key={f} value={f}>
+                {f}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </Field>
+
       <Field id="field-giftNote" label="Nota para la tarjeta de regalo" hint="opcional" error={errors.giftNote}>
         <Textarea
           id="field-giftNote"
@@ -245,5 +280,26 @@ export function OrderForm({ lines }: { lines: CartLine[] }) {
         Se abrirá WhatsApp con tu pedido listo. Solo tienes que darle enviar.
       </p>
     </form>
+
+    <AlertDialog open={pendingMessage !== null} onOpenChange={(open) => !open && setPendingMessage(null)}>
+      <AlertDialogContent className="rounded-3xl">
+        <AlertDialogHeader>
+          <AlertDialogTitle className="font-display text-chocolate">¡Casi listo tu pedido!</AlertDialogTitle>
+          <AlertDialogDescription className="text-base">
+            Para hacer la <strong>reserva de tu pedido</strong> debes pagar el <strong>50%</strong> del total y
+            enviarnos el <strong>comprobante por WhatsApp</strong>.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogAction
+            onClick={confirmOrder}
+            className="h-12 w-full rounded-2xl bg-primary font-display text-base font-semibold text-primary-foreground hover:bg-primary/90"
+          >
+            <MessageCircle className="!size-5" /> Entendido, enviar pedido
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+    </>
   );
 }
