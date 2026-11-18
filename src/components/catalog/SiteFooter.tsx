@@ -20,17 +20,18 @@ export function SiteFooter() {
             href={brand.instagramUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 rounded-full bg-chocolate-foreground/10 px-4 py-2 font-semibold transition-colors hover:bg-chocolate-foreground/20"
+            className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 font-display text-base font-semibold text-primary-foreground shadow-lg transition-transform hover:scale-105"
           >
-            <Instagram className="size-4" /> {brand.instagramHandle}
+            <Instagram className="size-5" /> {brand.instagramHandle}
           </a>
           <a
             href={`https://wa.me/${brand.whatsappNumber}`}
             target="_blank"
             rel="noopener noreferrer"
+            aria-label={`Escríbenos por WhatsApp al ${brand.whatsappDisplay}`}
             className="inline-flex items-center gap-2 rounded-full bg-chocolate-foreground/10 px-4 py-2 font-semibold transition-colors hover:bg-chocolate-foreground/20"
           >
-            <MessageCircle className="size-4" /> {brand.whatsappDisplay}
+            <MessageCircle className="size-4" />
           </a>
         </div>
         <p className="inline-flex items-center gap-1 text-xs opacity-70">
