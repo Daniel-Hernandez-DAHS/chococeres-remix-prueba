@@ -15,10 +15,10 @@ export function CatalogMenu({ current }: { current: CatalogSlug }) {
   const active = catalogs.find((c) => c.slug === current);
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-5 py-3 font-display text-base font-medium text-chocolate shadow-card transition hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-        <BookOpen className="size-4 text-primary" />
-        Catálogo: <span className="text-primary">{active?.menuLabel}</span>
-        <ChevronDown className="size-4" />
+      <DropdownMenuTrigger className="inline-flex h-14 items-center gap-2.5 rounded-full bg-primary px-8 font-display text-base font-semibold tracking-wide text-primary-foreground shadow-festive transition-transform hover:bg-primary/90 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background">
+        <BookOpen className="size-5 text-primary-foreground/85" />
+        Catálogo: <span className="font-bold">{active?.menuLabel}</span>
+        <ChevronDown className="size-5 text-primary-foreground/85" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="center" className="w-60">
         <DropdownMenuLabel className="font-display">Elige un catálogo</DropdownMenuLabel>
