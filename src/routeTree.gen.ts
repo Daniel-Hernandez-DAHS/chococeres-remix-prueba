@@ -10,33 +10,63 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as CumpleanosRouteImport } from './routes/cumpleanos'
+import { Route as MadresRouteImport } from './routes/madres'
+import { Route as NavidadRouteImport } from './routes/navidad'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CumpleanosRoute = CumpleanosRouteImport.update({
+  id: '/cumpleanos',
+  path: '/cumpleanos',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MadresRoute = MadresRouteImport.update({
+  id: '/madres',
+  path: '/madres',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NavidadRoute = NavidadRouteImport.update({
+  id: '/navidad',
+  path: '/navidad',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/cumpleanos': typeof CumpleanosRoute
+  '/madres': typeof MadresRoute
+  '/navidad': typeof NavidadRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/cumpleanos': typeof CumpleanosRoute
+  '/madres': typeof MadresRoute
+  '/navidad': typeof NavidadRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/cumpleanos': typeof CumpleanosRoute
+  '/madres': typeof MadresRoute
+  '/navidad': typeof NavidadRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths: '/' | '/cumpleanos' | '/madres' | '/navidad'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to: '/' | '/cumpleanos' | '/madres' | '/navidad'
+  id: '__root__' | '/' | '/cumpleanos' | '/madres' | '/navidad'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  CumpleanosRoute: typeof CumpleanosRoute
+  MadresRoute: typeof MadresRoute
+  NavidadRoute: typeof NavidadRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +78,35 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/cumpleanos': {
+      id: '/cumpleanos'
+      path: '/cumpleanos'
+      fullPath: '/cumpleanos'
+      preLoaderRoute: typeof CumpleanosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/madres': {
+      id: '/madres'
+      path: '/madres'
+      fullPath: '/madres'
+      preLoaderRoute: typeof MadresRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/navidad': {
+      id: '/navidad'
+      path: '/navidad'
+      fullPath: '/navidad'
+      preLoaderRoute: typeof NavidadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  CumpleanosRoute: CumpleanosRoute,
+  MadresRoute: MadresRoute,
+  NavidadRoute: NavidadRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -87,7 +87,7 @@ function Field({
 
 const inputClass = "h-12 rounded-2xl bg-card text-base";
 
-export function OrderForm({ lines }: { lines: CartLine[] }) {
+export function OrderForm({ lines, orderTitle }: { lines: CartLine[]; orderTitle?: string }) {
   const [form, setForm] = useState<FormState>(initial);
   const [errors, setErrors] = useState<Errors>({});
   const [dateOpen, setDateOpen] = useState(false);
@@ -123,7 +123,7 @@ export function OrderForm({ lines }: { lines: CartLine[] }) {
 
     if (!result.success) return;
 
-    setPendingMessage(buildOrderMessage(result.data, lines));
+    setPendingMessage(buildOrderMessage(result.data, lines, orderTitle));
   };
 
   const confirmOrder = () => {

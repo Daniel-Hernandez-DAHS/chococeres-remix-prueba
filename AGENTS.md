@@ -33,3 +33,4 @@ use the editor.
 - Single-page catalog with no database: orders are sent only as a pre-filled WhatsApp message (wa.me link). Why: the business takes orders by WhatsApp.
 - Products live in `src/data/products.ts` and brand info (logo, WhatsApp, Instagram) in `src/data/brand.ts`; images are optional (`null` shows a styled placeholder). Why: the owner edits data and adds photos later without touching components.
 - Order rules (totals, message format, min delivery date, phone validation) live in `src/lib/order.ts` with zod and are covered by `src/lib/order.test.ts`. Why: one tested source of truth for the order.
+- Each catalog (general, Navidad, cumpleaños, madres) is its own route rendering the shared `CatalogPage`; catalog text and product lists live in `src/data/catalogs.ts`. Why: separate shareable links per occasion without duplicating page code.

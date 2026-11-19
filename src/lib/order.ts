@@ -93,9 +93,13 @@ export function createOrderSchema(now: Date = new Date()) {
 
 export type OrderDetails = z.output<ReturnType<typeof createOrderSchema>>;
 
-export function buildOrderMessage(details: OrderDetails, lines: CartLine[]): string {
+export function buildOrderMessage(
+  details: OrderDetails,
+  lines: CartLine[],
+  title = "Pedido Navideño Chococeres",
+): string {
   const rows = [
-    "Pedido Navideño Chococeres",
+    title,
     details.name ? `Nombre: ${details.name}` : null,
     `Teléfono: ${details.phone}`,
     `Dirección: ${details.address}`,

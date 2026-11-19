@@ -2,12 +2,14 @@ import { ChevronDown, MapPin } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { brand } from "@/data/brand";
+import type { Catalog } from "@/data/catalogs";
 
 import { BrandMark } from "./BrandMark";
+import { CatalogMenu } from "./CatalogMenu";
 import { ChocolateDrip } from "./ChocolateDrip";
 import { StarField, StarIcon } from "./Stars";
 
-export function Hero() {
+export function Hero({ catalog }: { catalog: Catalog }) {
   return (
     <header className="relative isolate overflow-hidden bg-background">
       {brand.heroImage && (
@@ -22,16 +24,19 @@ export function Hero() {
       )}
       <ChocolateDrip className="h-14 md:h-20" />
       <StarField />
+      <div className="relative z-10 mx-auto flex max-w-6xl justify-end px-5 pt-2">
+        <CatalogMenu current={catalog.slug} />
+      </div>
 
       <div className="mx-auto flex min-h-[80svh] max-w-3xl flex-col items-center justify-center px-5 pb-16 pt-8 text-center md:min-h-[72vh]">
         <BrandMark className="mb-6 text-3xl md:text-4xl" />
 
         <p className="mb-4 inline-flex items-center gap-2 rounded-full bg-primary px-4 py-1.5 font-display text-sm font-medium text-primary-foreground">
-          <StarIcon className="size-3.5" /> Catálogo de Navidad 2026
+          <StarIcon className="size-3.5" /> {catalog.badge}
         </p>
 
         <h1 className="text-4xl font-semibold leading-[1.05] text-chocolate sm:text-5xl md:text-6xl">
-          Esta Navidad, regala momentos con sabor a chocolate
+          {catalog.heading}
         </h1>
 
         <p className="mt-4 max-w-md text-lg text-foreground/80">{brand.tagline}.</p>
