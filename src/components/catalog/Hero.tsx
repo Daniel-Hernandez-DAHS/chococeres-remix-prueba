@@ -2,14 +2,14 @@ import { ChevronDown, MapPin } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { brand } from "@/data/brand";
-import type { Catalog } from "@/data/catalogs";
+import { type Catalog, getCatalog } from "@/data/catalogs";
 
 import { BrandMark } from "./BrandMark";
 import { CatalogMenu } from "./CatalogMenu";
 import { ChocolateDrip } from "./ChocolateDrip";
 import { StarField, StarIcon } from "./Stars";
 
-export function Hero({ catalog }: { catalog: Catalog }) {
+export function Hero({ catalog = getCatalog("general") }: { catalog?: Catalog }) {
   return (
     <header className="relative isolate overflow-hidden bg-background">
       {brand.heroImage && (
