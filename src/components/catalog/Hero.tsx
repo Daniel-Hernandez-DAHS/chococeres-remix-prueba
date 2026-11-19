@@ -24,10 +24,6 @@ export function Hero({ catalog = getCatalog("general") }: { catalog?: Catalog })
       )}
       <ChocolateDrip className="h-14 md:h-20" />
       <StarField />
-      <div className="relative z-10 mx-auto flex max-w-6xl justify-end px-5 pt-2">
-        <CatalogMenu current={catalog.slug} />
-      </div>
-
       <div className="mx-auto flex min-h-[80svh] max-w-3xl flex-col items-center justify-center px-5 pb-16 pt-8 text-center md:min-h-[72vh]">
         <BrandMark className="mb-6 text-3xl md:text-4xl" />
 
@@ -49,12 +45,13 @@ export function Hero({ catalog = getCatalog("general") }: { catalog?: Catalog })
           </li>
         </ul>
 
-        <div className="mt-8">
+        <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
           <Button asChild variant="festive" size="xl">
             <a href="#catalogo">
               Ver catálogo <ChevronDown />
             </a>
           </Button>
+          <CatalogMenu current={catalog.slug} />
         </div>
       </div>
       <div className="stitch-border" />

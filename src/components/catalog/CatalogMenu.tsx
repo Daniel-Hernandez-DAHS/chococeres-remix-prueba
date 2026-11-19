@@ -15,12 +15,12 @@ export function CatalogMenu({ current }: { current: CatalogSlug }) {
   const active = catalogs.find((c) => c.slug === current);
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-4 py-2 font-display text-sm font-medium text-chocolate shadow-card transition hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+      <DropdownMenuTrigger className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-5 py-3 font-display text-base font-medium text-chocolate shadow-card transition hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
         <BookOpen className="size-4 text-primary" />
-        Catálogos: <span className="text-primary">{active?.menuLabel}</span>
+        Catálogo: <span className="text-primary">{active?.menuLabel}</span>
         <ChevronDown className="size-4" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56">
+      <DropdownMenuContent align="center" className="w-60">
         <DropdownMenuLabel className="font-display">Elige un catálogo</DropdownMenuLabel>
         <DropdownMenuSeparator />
         {catalogs.map((c) => (
