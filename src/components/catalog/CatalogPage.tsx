@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 
 import { Hero } from "@/components/catalog/Hero";
@@ -8,7 +9,7 @@ import { ProductCard } from "@/components/catalog/ProductCard";
 import { SiteFooter } from "@/components/catalog/SiteFooter";
 import { StarIcon } from "@/components/catalog/Stars";
 import type { Catalog } from "@/data/catalogs";
-import { type Product, products as allProducts } from "@/data/products";
+import { catalogProductsQuery, fallbackFor } from "@/lib/products-db";
 import { type Cart, cartCount, cartLines, cartTotal, MAX_QTY_PER_PRODUCT } from "@/lib/order";
 
 export function catalogHead(catalog: Catalog) {
@@ -39,10 +40,9 @@ function SectionTitle({ eyebrow, title, text }: { eyebrow: string; title: string
 }
 
 export function CatalogPage({ catalog }: { catalog: Catalog }) {
-  const products = useMemo(
-    () => catalog.productIds.map((id) => allProducts.find((p) => p.id === id)).filter((p): p is Product => !!p),
-    [catalog],
-  );
+  const fallback = useMemo(() => fallbackFor(catalog.slug), [catalog]);
+  const { data } = useQuery({ ...catalogProductsQuery(catalog.slug), placeholderData: fallback });
+  const products = data ?? fallback;
   const [cart, setCart] = useState<Cart>({});
 
   const lines = useMemo(() => cartLines(cart, products), [cart, products]);

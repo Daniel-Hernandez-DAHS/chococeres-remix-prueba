@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ChocoadminRouteImport } from './routes/chocoadmin'
 import { Route as CumpleanosRouteImport } from './routes/cumpleanos'
 import { Route as MadresRouteImport } from './routes/madres'
 import { Route as NavidadRouteImport } from './routes/navidad'
@@ -17,6 +18,11 @@ import { Route as NavidadRouteImport } from './routes/navidad'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ChocoadminRoute = ChocoadminRouteImport.update({
+  id: '/chocoadmin',
+  path: '/chocoadmin',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CumpleanosRoute = CumpleanosRouteImport.update({
@@ -37,12 +43,14 @@ const NavidadRoute = NavidadRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/chocoadmin': typeof ChocoadminRoute
   '/cumpleanos': typeof CumpleanosRoute
   '/madres': typeof MadresRoute
   '/navidad': typeof NavidadRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/chocoadmin': typeof ChocoadminRoute
   '/cumpleanos': typeof CumpleanosRoute
   '/madres': typeof MadresRoute
   '/navidad': typeof NavidadRoute
@@ -50,20 +58,22 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/chocoadmin': typeof ChocoadminRoute
   '/cumpleanos': typeof CumpleanosRoute
   '/madres': typeof MadresRoute
   '/navidad': typeof NavidadRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/cumpleanos' | '/madres' | '/navidad'
+  fullPaths: '/' | '/chocoadmin' | '/cumpleanos' | '/madres' | '/navidad'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/cumpleanos' | '/madres' | '/navidad'
-  id: '__root__' | '/' | '/cumpleanos' | '/madres' | '/navidad'
+  to: '/' | '/chocoadmin' | '/cumpleanos' | '/madres' | '/navidad'
+  id: '__root__' | '/' | '/chocoadmin' | '/cumpleanos' | '/madres' | '/navidad'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ChocoadminRoute: typeof ChocoadminRoute
   CumpleanosRoute: typeof CumpleanosRoute
   MadresRoute: typeof MadresRoute
   NavidadRoute: typeof NavidadRoute
@@ -76,6 +86,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/chocoadmin': {
+      id: '/chocoadmin'
+      path: '/chocoadmin'
+      fullPath: '/chocoadmin'
+      preLoaderRoute: typeof ChocoadminRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/cumpleanos': {
@@ -104,6 +121,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ChocoadminRoute: ChocoadminRoute,
   CumpleanosRoute: CumpleanosRoute,
   MadresRoute: MadresRoute,
   NavidadRoute: NavidadRoute,
