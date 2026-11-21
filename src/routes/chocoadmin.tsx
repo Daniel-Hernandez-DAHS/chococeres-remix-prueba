@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import type { Session } from "@supabase/supabase-js";
-import { ImagePlus, LogOut, Pencil, Plus, Trash2 } from "lucide-react";
+import { ImagePlus, LogOut, Pencil, Plus, ShieldCheck, Trash2, UserPlus, UserRound } from "lucide-react";
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 import { toast } from "sonner";
 
@@ -16,6 +17,8 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { catalogs } from "@/data/catalogs";
 import { supabase } from "@/integrations/supabase/client";
+import { MIN_PASSWORD_LENGTH, newAdminSchema } from "@/lib/admin-rules";
+import { createAdmin, deleteAdmin, listAdmins, requestPasswordReset, signInWithLogin } from "@/lib/admin.functions";
 import { formatCOP } from "@/lib/order";
 import { adminProductsQuery, type DbProduct, slugify } from "@/lib/products-db";
 
@@ -60,32 +63,28 @@ function Shell({ children }: { children: ReactNode }) {
 }
 
 function LoginCard() {
-  const { data: hasAdmin } = useQuery({
-    queryKey: ["admin-exists"],
-    queryFn: async () => {
-      const { data } = await supabase.rpc("admin_exists");
-      return !!data;
-    },
-  });
-  const [mode, setMode] = useState<"login" | "signup">("login");
-  const [email, setEmail] = useState("");
+  const signIn = useServerFn(signInWithLogin);
+  const sendReset = useServerFn(requestPasswordReset);
+  const [mode, setMode] = useState<"login" | "reset">("login");
+  const [login, setLogin] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
-    if (mode === "login") {
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) toast.error("Correo o contraseña incorrectos");
-    } else {
-      const { data, error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: { emailRedirectTo: `${window.location.origin}/chocoadmin` },
-      });
-      if (error) toast.error(error.message);
-      else if (!data.session) toast.success("Revisa tu correo y confirma la cuenta para entrar.");
+    try {
+      if (mode === "login") {
+        const res = await signIn({ data: { login, password } });
+        if (!res.ok) toast.error("Usuario o contraseña incorrectos");
+        else await supabase.auth.setSession({ access_token: res.access_token, refresh_token: res.refresh_token });
+      } else {
+        await sendReset({ data: { login, origin: window.location.origin } });
+        toast.success("Si la cuenta existe, te enviamos un enlace a su correo para crear una nueva contraseña.");
+        setMode("login");
+      }
+    } catch {
+      toast.error("Algo salió mal, intenta de nuevo");
     }
     setBusy(false);
   }
@@ -93,34 +92,34 @@ function LoginCard() {
   return (
     <form onSubmit={submit} className="space-y-4 rounded-3xl bg-card p-6 shadow-card">
       <h1 className="text-center text-2xl font-semibold text-chocolate">
-        {mode === "login" ? "Entrar al panel" : "Crear cuenta de administración"}
+        {mode === "login" ? "Entrar al panel" : "Restablecer contraseña"}
       </h1>
       <div className="space-y-1.5">
-        <Label htmlFor="email">Correo</Label>
-        <Input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+        <Label htmlFor="login">Usuario o correo</Label>
+        <Input id="login" autoComplete="username" autoCapitalize="none" required value={login} onChange={(e) => setLogin(e.target.value)} />
       </div>
-      <div className="space-y-1.5">
-        <Label htmlFor="password">Contraseña</Label>
-        <Input id="password" type="password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} />
-      </div>
-      <Button type="submit" className="w-full" disabled={busy}>
-        {mode === "login" ? "Entrar" : "Crear cuenta"}
-      </Button>
-      {hasAdmin === false && (
-        <button type="button" className="w-full text-sm text-primary underline" onClick={() => setMode(mode === "login" ? "signup" : "login")}>
-          {mode === "login" ? "¿Primera vez? Crea la cuenta de administración" : "Ya tengo cuenta"}
-        </button>
+      {mode === "login" && (
+        <div className="space-y-1.5">
+          <Label htmlFor="password">Contraseña</Label>
+          <Input id="password" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+        </div>
       )}
+      <Button type="submit" className="w-full" disabled={busy}>
+        {mode === "login" ? "Entrar" : "Enviar enlace a mi correo"}
+      </Button>
+      <button type="button" className="w-full text-sm text-primary underline" onClick={() => setMode(mode === "login" ? "reset" : "login")}>
+        {mode === "login" ? "¿Olvidaste tu contraseña?" : "Volver a entrar"}
+      </button>
     </form>
   );
 }
 
 function AdminGate({ userId, email }: { userId: string; email: string }) {
-  const { data: isAdmin, isLoading } = useQuery({
-    queryKey: ["is-admin", userId],
+  const { data: roles, isLoading } = useQuery({
+    queryKey: ["my-roles", userId],
     queryFn: async () => {
-      const { data } = await supabase.rpc("has_role", { _user_id: userId, _role: "admin" });
-      return !!data;
+      const { data } = await supabase.from("user_roles").select("role").eq("user_id", userId);
+      return (data ?? []).map((r) => r.role);
     },
   });
   const qc = useQueryClient();
@@ -130,6 +129,7 @@ function AdminGate({ userId, email }: { userId: string; email: string }) {
     await supabase.auth.signOut();
   }
   if (isLoading) return <Shell><p className="text-center text-muted-foreground">Cargando…</p></Shell>;
+  const isAdmin = roles?.includes("admin") || roles?.includes("super_admin");
   if (!isAdmin)
     return (
       <Shell>
@@ -139,7 +139,104 @@ function AdminGate({ userId, email }: { userId: string; email: string }) {
         </div>
       </Shell>
     );
-  return <ProductsPanel email={email} onSignOut={signOut} />;
+  return <ProductsPanel email={email} onSignOut={signOut} isSuperAdmin={!!roles?.includes("super_admin")} />;
+}
+
+function AccountsPanel() {
+  const qc = useQueryClient();
+  const fetchAdmins = useServerFn(listAdmins);
+  const create = useServerFn(createAdmin);
+  const remove = useServerFn(deleteAdmin);
+  const { data: accounts = [], isLoading } = useQuery({ queryKey: ["admin-accounts"], queryFn: () => fetchAdmins() });
+  const [form, setForm] = useState({ username: "", email: "", password: "" });
+  const [open, setOpen] = useState(false);
+
+  const createMut = useMutation({
+    mutationFn: async () => {
+      const parsed = newAdminSchema.safeParse(form);
+      if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "Revisa los datos");
+      const res = await create({ data: parsed.data });
+      if (!res.ok) throw new Error(res.error);
+    },
+    onSuccess: () => {
+      toast.success("Cuenta admin creada");
+      setForm({ username: "", email: "", password: "" });
+      setOpen(false);
+      qc.invalidateQueries({ queryKey: ["admin-accounts"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const removeMut = useMutation({
+    mutationFn: async (id: string) => {
+      const res = await remove({ data: { userId: id } });
+      if (!res.ok) throw new Error(res.error);
+    },
+    onSuccess: () => { toast.success("Cuenta eliminada"); qc.invalidateQueries({ queryKey: ["admin-accounts"] }); },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  return (
+    <section className="space-y-4">
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <h2 className="font-display text-lg font-semibold text-chocolate">Cuentas de administración</h2>
+          <p className="text-sm text-muted-foreground">Las cuentas admin pueden editar productos. Solo tú puedes crear o eliminar cuentas.</p>
+        </div>
+        <Button onClick={() => setOpen(true)}><UserPlus /> Nueva cuenta</Button>
+      </div>
+      {isLoading ? (
+        <p className="text-muted-foreground">Cargando cuentas…</p>
+      ) : (
+        <ul className="grid gap-3">
+          {accounts.map((a) => (
+            <li key={a.id} className="flex items-center gap-4 rounded-2xl bg-card p-4 shadow-card">
+              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-caramel-gradient text-caramel-foreground">
+                {a.superAdmin ? <ShieldCheck className="size-5" /> : <UserRound className="size-5" />}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-semibold text-chocolate">{a.username}</p>
+                <p className="truncate text-xs text-muted-foreground">{a.email}</p>
+              </div>
+              <span className="rounded-full bg-secondary px-3 py-1 text-xs font-semibold text-chocolate">
+                {a.superAdmin ? "Super admin" : "Admin"}
+              </span>
+              {!a.superAdmin && (
+                <Button size="icon" variant="ghost" aria-label={`Eliminar ${a.username}`} onClick={() => { if (confirm(`¿Eliminar la cuenta "${a.username}"?`)) removeMut.mutate(a.id); }}>
+                  <Trash2 />
+                </Button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent>
+          <form onSubmit={(e) => { e.preventDefault(); createMut.mutate(); }} className="space-y-4">
+            <DialogHeader><DialogTitle>Nueva cuenta admin</DialogTitle></DialogHeader>
+            <div className="space-y-1.5">
+              <Label htmlFor="a-user">Usuario</Label>
+              <Input id="a-user" autoCapitalize="none" placeholder="ej. ventas" value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} required />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="a-email">Correo (para restablecer la contraseña)</Label>
+              <Input id="a-email" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="a-pass">Contraseña</Label>
+              <Input id="a-pass" type="password" autoComplete="new-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required />
+              <p className="text-xs text-muted-foreground">Mínimo {MIN_PASSWORD_LENGTH} caracteres.</p>
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancelar</Button>
+              <Button type="submit" disabled={createMut.isPending}>{createMut.isPending ? "Creando…" : "Crear cuenta"}</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </section>
+  );
 }
 
 type Draft = {
@@ -156,7 +253,8 @@ type Draft = {
 
 const emptyDraft: Draft = { name: "", description: "", price: "", tag: "", catalogs: ["general"], active: true, image_url: null, file: null };
 
-function ProductsPanel({ email, onSignOut }: { email: string; onSignOut: () => void }) {
+function ProductsPanel({ email, onSignOut, isSuperAdmin }: { email: string; onSignOut: () => void; isSuperAdmin: boolean }) {
+  const [tab, setTab] = useState<"productos" | "cuentas">("productos");
   const qc = useQueryClient();
   const { data: products = [], isLoading } = useQuery(adminProductsQuery);
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -235,6 +333,21 @@ function ProductsPanel({ email, onSignOut }: { email: string; onSignOut: () => v
       </header>
 
       <main className="mx-auto max-w-5xl px-5 py-6">
+        {isSuperAdmin && (
+          <div className="mb-6 inline-flex rounded-full bg-secondary p-1">
+            {(["productos", "cuentas"] as const).map((t) => (
+              <button
+                key={t}
+                type="button"
+                onClick={() => setTab(t)}
+                className={`rounded-full px-4 py-1.5 text-sm font-semibold ${tab === t ? "bg-card text-chocolate shadow-card" : "text-muted-foreground"}`}
+              >
+                {t === "productos" ? "Productos" : "Cuentas"}
+              </button>
+            ))}
+          </div>
+        )}
+        {tab === "cuentas" ? <AccountsPanel /> : (<>
         <div className="mb-5 flex flex-wrap items-center gap-2">
           {[{ slug: "todos", menuLabel: "Todos" }, ...catalogs].map((c) => (
             <Button key={c.slug} size="sm" variant={filter === c.slug ? "default" : "outline"} onClick={() => setFilter(c.slug)}>
@@ -279,6 +392,7 @@ function ProductsPanel({ email, onSignOut }: { email: string; onSignOut: () => v
             {shown.length === 0 && <p className="text-muted-foreground">No hay productos en este catálogo.</p>}
           </ul>
         )}
+        </>)}
       </main>
 
       <Dialog open={!!draft} onOpenChange={(o) => !o && setDraft(null)}>

@@ -14,6 +14,7 @@ import { Route as ChocoadminRouteImport } from './routes/chocoadmin'
 import { Route as CumpleanosRouteImport } from './routes/cumpleanos'
 import { Route as MadresRouteImport } from './routes/madres'
 import { Route as NavidadRouteImport } from './routes/navidad'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -40,6 +41,11 @@ const NavidadRoute = NavidadRouteImport.update({
   path: '/navidad',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -47,6 +53,7 @@ export interface FileRoutesByFullPath {
   '/cumpleanos': typeof CumpleanosRoute
   '/madres': typeof MadresRoute
   '/navidad': typeof NavidadRoute
+  '/reset-password': typeof ResetPasswordRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -54,6 +61,7 @@ export interface FileRoutesByTo {
   '/cumpleanos': typeof CumpleanosRoute
   '/madres': typeof MadresRoute
   '/navidad': typeof NavidadRoute
+  '/reset-password': typeof ResetPasswordRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -62,13 +70,33 @@ export interface FileRoutesById {
   '/cumpleanos': typeof CumpleanosRoute
   '/madres': typeof MadresRoute
   '/navidad': typeof NavidadRoute
+  '/reset-password': typeof ResetPasswordRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/chocoadmin' | '/cumpleanos' | '/madres' | '/navidad'
+  fullPaths:
+    | '/'
+    | '/chocoadmin'
+    | '/cumpleanos'
+    | '/madres'
+    | '/navidad'
+    | '/reset-password'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/chocoadmin' | '/cumpleanos' | '/madres' | '/navidad'
-  id: '__root__' | '/' | '/chocoadmin' | '/cumpleanos' | '/madres' | '/navidad'
+  to:
+    | '/'
+    | '/chocoadmin'
+    | '/cumpleanos'
+    | '/madres'
+    | '/navidad'
+    | '/reset-password'
+  id:
+    | '__root__'
+    | '/'
+    | '/chocoadmin'
+    | '/cumpleanos'
+    | '/madres'
+    | '/navidad'
+    | '/reset-password'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -77,6 +105,7 @@ export interface RootRouteChildren {
   CumpleanosRoute: typeof CumpleanosRoute
   MadresRoute: typeof MadresRoute
   NavidadRoute: typeof NavidadRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -116,6 +145,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NavidadRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -125,6 +161,7 @@ const rootRouteChildren: RootRouteChildren = {
   CumpleanosRoute: CumpleanosRoute,
   MadresRoute: MadresRoute,
   NavidadRoute: NavidadRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
