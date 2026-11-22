@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 
 import { Hero } from "@/components/catalog/Hero";
 import { MobileCartBar } from "@/components/catalog/MobileCartBar";
@@ -10,7 +10,8 @@ import { SiteFooter } from "@/components/catalog/SiteFooter";
 import { StarIcon } from "@/components/catalog/Stars";
 import type { Catalog } from "@/data/catalogs";
 import { catalogProductsQuery, fallbackFor } from "@/lib/products-db";
-import { type Cart, cartCount, cartLines, cartTotal, MAX_QTY_PER_PRODUCT } from "@/lib/order";
+import { removeFromCart, setCartQty, useCart } from "@/hooks/use-cart";
+import { cartCount, cartTotal } from "@/lib/order";
 
 export function catalogHead(catalog: Catalog) {
   return {
@@ -43,14 +44,9 @@ export function CatalogPage({ catalog }: { catalog: Catalog }) {
   const fallback = useMemo(() => fallbackFor(catalog.slug), [catalog]);
   const { data } = useQuery({ ...catalogProductsQuery(catalog.slug), placeholderData: fallback });
   const products = data ?? fallback;
-  const [cart, setCart] = useState<Cart>({});
-
-  const lines = useMemo(() => cartLines(cart, products), [cart, products]);
+  const { lines, qtyOf } = useCart(products);
   const total = cartTotal(lines);
   const count = cartCount(lines);
-
-  const setQty = (id: string, qty: number) =>
-    setCart((c) => ({ ...c, [id]: Math.max(0, Math.min(MAX_QTY_PER_PRODUCT, qty)) }));
 
   return (
     <div className={count > 0 ? "pb-24 lg:pb-0" : undefined}>
@@ -66,12 +62,12 @@ export function CatalogPage({ catalog }: { catalog: Catalog }) {
           <div className="grid gap-8 lg:grid-cols-[1fr_340px]">
             <div className="grid gap-5 sm:grid-cols-2">
               {products.map((p) => (
-                <ProductCard key={p.id} product={p} quantity={cart[p.id] ?? 0} onChange={(q) => setQty(p.id, q)} />
+                <ProductCard key={p.id} product={p} quantity={qtyOf(p.id)} onChange={(q) => setCartQty(p, q)} />
               ))}
             </div>
             <aside className="hidden lg:block">
               <div className="sticky top-6">
-                <OrderSummary lines={lines} total={total} onRemove={(id) => setQty(id, 0)} />
+                <OrderSummary lines={lines} total={total} onRemove={removeFromCart} />
               </div>
             </aside>
           </div>
@@ -81,7 +77,7 @@ export function CatalogPage({ catalog }: { catalog: Catalog }) {
           <div className="mx-auto max-w-6xl px-5">
             <SectionTitle eyebrow="Tu pedido" title="¿A dónde lo llevamos?" />
             <div className="mx-auto grid max-w-4xl items-start gap-6 lg:grid-cols-[1fr_1.2fr]">
-              <OrderSummary lines={lines} total={total} onRemove={(id) => setQty(id, 0)} />
+              <OrderSummary lines={lines} total={total} onRemove={removeFromCart} />
               <OrderForm lines={lines} orderTitle={catalog.orderTitle} />
             </div>
           </div>

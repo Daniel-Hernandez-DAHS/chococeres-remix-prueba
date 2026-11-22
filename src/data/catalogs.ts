@@ -23,7 +23,7 @@ export type Catalog = {
 export const catalogs: Catalog[] = [
   {
     slug: "general",
-    menuLabel: "Detalles generales",
+    menuLabel: "Detalles para toda ocasión",
     path: "/",
     badge: "Detalles para toda ocasión",
     heading: "Detalles con sabor a chocolate para cualquier momento",
