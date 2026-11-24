@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { MIN_PASSWORD_LENGTH } from "@/lib/admin-rules";
+import { passwordErrorDetails } from "@/lib/password-errors";
 
 export const Route = createFileRoute("/reset-password")({
   ssr: false,
@@ -31,6 +32,7 @@ function ResetPasswordPage() {
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
 
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
@@ -42,14 +44,20 @@ function ResetPasswordPage() {
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (password.length < MIN_PASSWORD_LENGTH) { toast.error(`Mínimo ${MIN_PASSWORD_LENGTH} caracteres`); return; }
-    if (password !== confirm) { toast.error("Las contraseñas no coinciden"); return; }
+    setErrorMessage("");
+    if (password.length < MIN_PASSWORD_LENGTH) { setErrorMessage(`Tu contraseña debe tener al menos ${MIN_PASSWORD_LENGTH} caracteres.`); return; }
+    if (password !== confirm) { setErrorMessage("Las contraseñas no coinciden. Escribe la misma contraseña en ambos campos."); return; }
     setBusy(true);
-    const { error } = await supabase.auth.updateUser({ password });
-    setBusy(false);
-    if (error) { toast.error("No se pudo cambiar. Pide un enlace nuevo."); return; }
-    toast.success("Contraseña actualizada");
-    navigate({ to: "/chocoadmin", replace: true });
+    try {
+      const { error } = await supabase.auth.updateUser({ password });
+      if (error) { setErrorMessage(passwordErrorDetails(error).message); return; }
+      toast.success("Contraseña actualizada");
+      await navigate({ to: "/chocoadmin", replace: true });
+    } catch {
+      setErrorMessage(passwordErrorDetails({ name: "AuthRetryableFetchError" }).message);
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -65,11 +73,15 @@ function ResetPasswordPage() {
             <h1 className="text-center text-2xl font-semibold text-chocolate">Nueva contraseña</h1>
             <div className="space-y-1.5">
               <Label htmlFor="np">Nueva contraseña</Label>
-              <Input id="np" type="password" autoComplete="new-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+              <Input id="np" type="password" autoComplete="new-password" required aria-describedby="password-hint password-error" aria-invalid={Boolean(errorMessage)} value={password} onChange={(e) => setPassword(e.target.value)} />
+              <p id="password-hint" className="text-sm text-muted-foreground">Mínimo {MIN_PASSWORD_LENGTH} caracteres. Para mayor seguridad, combina mayúsculas, minúsculas, números y símbolos.</p>
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="np2">Repite la contraseña</Label>
               <Input id="np2" type="password" autoComplete="new-password" required value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+            </div>
+            <div id="password-error" aria-live="polite">
+              {errorMessage && <p role="alert" className="text-sm font-semibold text-destructive">{errorMessage}</p>}
             </div>
             <Button type="submit" className="w-full" disabled={busy}>Guardar contraseña</Button>
           </form>
