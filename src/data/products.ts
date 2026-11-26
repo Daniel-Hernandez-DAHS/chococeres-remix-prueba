@@ -7,6 +7,8 @@ export type Product = {
   price: number;
   /** Foto del producto: importala desde src/assets. Mientras sea null se ve un espacio decorado. */
   image: string | null;
+  /** Galería opcional (la primera es la portada). */
+  images?: string[];
   tag?: string;
 };
 

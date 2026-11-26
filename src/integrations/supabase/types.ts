@@ -22,6 +22,7 @@ export type Database = {
           description: string
           id: string
           image_url: string | null
+          images: string[]
           name: string
           price: number
           sort_order: number
@@ -35,6 +36,7 @@ export type Database = {
           description?: string
           id: string
           image_url?: string | null
+          images?: string[]
           name: string
           price?: number
           sort_order?: number
@@ -48,6 +50,7 @@ export type Database = {
           description?: string
           id?: string
           image_url?: string | null
+          images?: string[]
           name?: string
           price?: number
           sort_order?: number

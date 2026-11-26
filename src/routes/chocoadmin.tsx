@@ -20,7 +20,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { MIN_PASSWORD_LENGTH, newAdminSchema } from "@/lib/admin-rules";
 import { createAdmin, deleteAdmin, listAdmins, requestPasswordReset, signInWithLogin } from "@/lib/admin.functions";
 import { formatCOP } from "@/lib/order";
-import { adminProductsQuery, type DbProduct, slugify } from "@/lib/products-db";
+import { adminProductsQuery, type DbProduct, MAX_PRODUCT_IMAGES, slugify } from "@/lib/products-db";
 
 export const Route = createFileRoute("/chocoadmin")({
   ssr: false,
@@ -247,11 +247,11 @@ type Draft = {
   tag: string;
   catalogs: string[];
   active: boolean;
-  image_url: string | null;
-  file: File | null;
+  images: string[];
+  files: File[];
 };
 
-const emptyDraft: Draft = { name: "", description: "", price: "", tag: "", catalogs: ["general"], active: true, image_url: null, file: null };
+const emptyDraft: Draft = { name: "", description: "", price: "", tag: "", catalogs: ["general"], active: true, images: [], files: [] };
 
 function ProductsPanel({ email, onSignOut, isSuperAdmin }: { email: string; onSignOut: () => void; isSuperAdmin: boolean }) {
   const [tab, setTab] = useState<"productos" | "cuentas">("productos");
@@ -286,17 +286,18 @@ function ProductsPanel({ email, onSignOut, isSuperAdmin }: { email: string; onSi
       if (!d.name.trim()) throw new Error("Escribe el nombre");
       if (!price) throw new Error("Escribe el precio");
       if (d.catalogs.length === 0) throw new Error("Elige al menos un catálogo");
-      let image_url = d.image_url;
       const id = d.id ?? `${slugify(d.name)}-${Date.now().toString(36)}`;
-      if (d.file) {
-        const ext = d.file.name.split(".").pop() ?? "jpg";
-        const path = `${id}/${Date.now()}.${ext}`;
-        const up = await supabase.storage.from("product-images").upload(path, d.file, { contentType: d.file.type });
+      const images = [...d.images];
+      for (const [i, file] of d.files.entries()) {
+        const ext = file.name.split(".").pop() ?? "jpg";
+        const path = `${id}/${Date.now()}-${i}.${ext}`;
+        const up = await supabase.storage.from("product-images").upload(path, file, { contentType: file.type });
         if (up.error) throw new Error("No se pudo subir la foto");
         const signed = await supabase.storage.from("product-images").createSignedUrl(path, 60 * 60 * 24 * 365 * 10);
         if (signed.error) throw new Error("No se pudo guardar la foto");
-        image_url = signed.data.signedUrl;
+        images.push(signed.data.signedUrl);
       }
+      const image_url = images[0] ?? null;
       const row = {
         name: d.name.trim(),
         description: d.description.trim(),
@@ -305,6 +306,7 @@ function ProductsPanel({ email, onSignOut, isSuperAdmin }: { email: string; onSi
         catalogs: d.catalogs,
         active: d.active,
         image_url,
+        images,
       };
       const res = d.id
         ? await supabase.from("products").update(row).eq("id", d.id)
@@ -380,7 +382,7 @@ function ProductsPanel({ email, onSignOut, isSuperAdmin }: { email: string; onSi
                   {p.active ? "Visible" : "Oculto"}
                 </label>
                 <Button size="icon" variant="outline" aria-label="Editar" onClick={() =>
-                  setDraft({ id: p.id, name: p.name, description: p.description, price: String(p.price), tag: p.tag ?? "", catalogs: p.catalogs, active: p.active, image_url: p.image_url, file: null })
+                  setDraft({ id: p.id, name: p.name, description: p.description, price: String(p.price), tag: p.tag ?? "", catalogs: p.catalogs, active: p.active, images: p.images?.length ? p.images : p.image_url ? [p.image_url] : [], files: [] })
                 }>
                   <Pencil />
                 </Button>
@@ -400,15 +402,7 @@ function ProductsPanel({ email, onSignOut, isSuperAdmin }: { email: string; onSi
           {draft && (
             <form onSubmit={(e) => { e.preventDefault(); save.mutate(draft); }} className="space-y-4">
               <DialogHeader><DialogTitle>{draft.id ? "Editar producto" : "Nuevo producto"}</DialogTitle></DialogHeader>
-              <label className="mx-auto block w-40 cursor-pointer">
-                <div className="relative aspect-square overflow-hidden rounded-2xl">
-                  <ProductImage src={draft.file ? URL.createObjectURL(draft.file) : draft.image_url} alt="Foto del producto" />
-                  <span className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-1 bg-chocolate/80 py-1.5 text-xs text-cream">
-                    <ImagePlus className="size-3.5" /> {draft.image_url || draft.file ? "Cambiar foto" : "Subir foto"}
-                  </span>
-                </div>
-                <input type="file" accept="image/*" className="sr-only" onChange={(e) => setDraft({ ...draft, file: e.target.files?.[0] ?? null })} />
-              </label>
+              <PhotoPicker draft={draft} setDraft={setDraft} />
               <div className="space-y-1.5">
                 <Label htmlFor="p-name">Nombre</Label>
                 <Input id="p-name" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} required />
@@ -452,6 +446,58 @@ function ProductsPanel({ email, onSignOut, isSuperAdmin }: { email: string; onSi
           )}
         </DialogContent>
       </Dialog>
+    </div>
+  );
+}
+
+function PhotoPicker({ draft, setDraft }: { draft: Draft; setDraft: (d: Draft) => void }) {
+  const total = draft.images.length + draft.files.length;
+  const [previews, setPreviews] = useState<string[]>([]);
+  useEffect(() => {
+    const urls = draft.files.map((f) => URL.createObjectURL(f));
+    setPreviews(urls);
+    return () => urls.forEach((u) => URL.revokeObjectURL(u));
+  }, [draft.files]);
+
+  const add = (list: FileList | null) => {
+    const picked = Array.from(list ?? []);
+    const room = MAX_PRODUCT_IMAGES - total;
+    if (picked.length > room) toast.error(`Máximo ${MAX_PRODUCT_IMAGES} fotos por producto`);
+    setDraft({ ...draft, files: [...draft.files, ...picked.slice(0, Math.max(room, 0))] });
+  };
+  const items = [
+    ...draft.images.map((src, i) => ({ key: src, src, remove: () => setDraft({ ...draft, images: draft.images.filter((_, j) => j !== i) }), cover: () => setDraft({ ...draft, images: [src, ...draft.images.filter((_, j) => j !== i)] }) })),
+    ...draft.files.map((f, i) => ({ key: `${f.name}-${i}`, src: previews[i] ?? null, remove: () => setDraft({ ...draft, files: draft.files.filter((_, j) => j !== i) }), cover: null })),
+  ];
+
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between">
+        <span className="text-sm font-medium">Fotos ({total}/{MAX_PRODUCT_IMAGES})</span>
+        <span className="text-xs text-muted-foreground">La primera es la portada</span>
+      </div>
+      <div className="grid grid-cols-4 gap-2 sm:grid-cols-5">
+        {items.map((it, i) => (
+          <div key={it.key} className="group relative aspect-square overflow-hidden rounded-xl">
+            <ProductImage src={it.src} alt={`Foto ${i + 1}`} compact />
+            {i === 0 && <span className="absolute left-1 top-1 rounded-full bg-primary px-1.5 text-[10px] font-semibold text-primary-foreground">Portada</span>}
+            <button type="button" aria-label={`Quitar foto ${i + 1}`} onClick={it.remove} className="absolute right-1 top-1 grid size-6 place-items-center rounded-full bg-card/90 text-chocolate">
+              <Trash2 className="size-3.5" />
+            </button>
+            {i !== 0 && it.cover && (
+              <button type="button" onClick={it.cover} className="absolute inset-x-0 bottom-0 bg-chocolate/80 py-0.5 text-[10px] text-cream">
+                Hacer portada
+              </button>
+            )}
+          </div>
+        ))}
+        {total < MAX_PRODUCT_IMAGES && (
+          <label className="grid aspect-square cursor-pointer place-items-center rounded-xl border-2 border-dashed border-border text-muted-foreground hover:border-primary hover:text-primary">
+            <span className="flex flex-col items-center gap-1 text-[11px]"><ImagePlus className="size-5" /> Agregar</span>
+            <input type="file" accept="image/*" multiple className="sr-only" onChange={(e) => { add(e.target.files); e.target.value = ""; }} />
+          </label>
+        )}
+      </div>
     </div>
   );
 }

@@ -2,7 +2,7 @@ import type { Product } from "@/data/products";
 import { formatCOP, MAX_QTY_PER_PRODUCT } from "@/lib/order";
 import { cn } from "@/lib/utils";
 
-import { ProductImage } from "./ProductImage";
+import { ProductGallery } from "./ProductGallery";
 import { QuantityControl } from "./QuantityControl";
 
 type Props = {
@@ -20,11 +20,7 @@ export function ProductCard({ product, quantity, onChange }: Props) {
       )}
     >
       <div className="relative aspect-[4/3] overflow-hidden bg-muted">
-        <ProductImage
-          src={product.image}
-          alt={product.name}
-          className="transition-transform duration-500 group-hover:scale-105"
-        />
+        <ProductGallery images={product.images?.length ? product.images : product.image ? [product.image] : []} alt={product.name} />
         {product.tag && (
           <span className="absolute left-3 top-3 rounded-full bg-card/95 px-3 py-1 font-display text-xs font-semibold text-primary">
             {product.tag}

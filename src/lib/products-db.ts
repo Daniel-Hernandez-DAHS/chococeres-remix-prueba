@@ -11,6 +11,7 @@ export type DbProduct = {
   description: string;
   price: number;
   image_url: string | null;
+  images: string[];
   tag: string | null;
   catalogs: string[];
   active: boolean;
@@ -18,7 +19,8 @@ export type DbProduct = {
 };
 
 export function toProduct(p: DbProduct): Product {
-  const product: Product = { id: p.id, name: p.name, description: p.description, price: p.price, image: p.image_url };
+  const images = p.images?.length ? p.images : p.image_url ? [p.image_url] : [];
+  const product: Product = { id: p.id, name: p.name, description: p.description, price: p.price, image: images[0] ?? null, images };
   if (p.tag) product.tag = p.tag;
   return product;
 }
@@ -53,6 +55,9 @@ export const adminProductsQuery = queryOptions({
     return data as DbProduct[];
   },
 });
+
+/** Máximo de fotos por producto. */
+export const MAX_PRODUCT_IMAGES = 10;
 
 export function slugify(name: string): string {
   return (
