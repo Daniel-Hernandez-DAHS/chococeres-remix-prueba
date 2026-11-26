@@ -1,6 +1,6 @@
 import { MIN_PASSWORD_LENGTH } from "./admin-rules";
 
-type PasswordError = { code?: string; name?: string; message?: string; reasons?: readonly string[]; status?: number };
+type PasswordError = { code?: string | undefined; name?: string | undefined; message?: string | undefined; reasons?: readonly string[] | undefined; status?: number | undefined };
 
 export function passwordErrorDetails(error: PasswordError) {
   const message = error.message ?? "";
