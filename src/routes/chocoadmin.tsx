@@ -15,6 +15,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
+import { OrdersPanel } from "@/components/admin/OrdersPanel";
+import { SettingsPanel } from "@/components/admin/SettingsPanel";
 import { catalogs } from "@/data/catalogs";
 import { supabase } from "@/integrations/supabase/client";
 import { MIN_PASSWORD_LENGTH, newAdminSchema } from "@/lib/admin-rules";
@@ -254,7 +256,7 @@ type Draft = {
 const emptyDraft: Draft = { name: "", description: "", price: "", tag: "", catalogs: ["general"], active: true, images: [], files: [] };
 
 function ProductsPanel({ email, onSignOut, isSuperAdmin }: { email: string; onSignOut: () => void; isSuperAdmin: boolean }) {
-  const [tab, setTab] = useState<"productos" | "cuentas">("productos");
+  const [tab, setTab] = useState<"productos" | "pedidos" | "configuracion" | "cuentas">("pedidos");
   const qc = useQueryClient();
   const { data: products = [], isLoading } = useQuery(adminProductsQuery);
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -335,21 +337,21 @@ function ProductsPanel({ email, onSignOut, isSuperAdmin }: { email: string; onSi
       </header>
 
       <main className="mx-auto max-w-5xl px-5 py-6">
-        {isSuperAdmin && (
-          <div className="mb-6 inline-flex rounded-full bg-secondary p-1">
-            {(["productos", "cuentas"] as const).map((t) => (
+        {(
+          <div className="mb-6 inline-flex flex-wrap rounded-full bg-secondary p-1">
+            {(isSuperAdmin ? (["pedidos", "productos", "configuracion", "cuentas"] as const) : (["pedidos", "productos", "configuracion"] as const)).map((t) => (
               <button
                 key={t}
                 type="button"
                 onClick={() => setTab(t)}
                 className={`rounded-full px-4 py-1.5 text-sm font-semibold ${tab === t ? "bg-card text-chocolate shadow-card" : "text-muted-foreground"}`}
               >
-                {t === "productos" ? "Productos" : "Cuentas"}
+                {{ productos: "Productos", pedidos: "Pedidos", configuracion: "Configuración", cuentas: "Cuentas" }[t]}
               </button>
             ))}
           </div>
         )}
-        {tab === "cuentas" ? <AccountsPanel /> : (<>
+        {tab === "cuentas" && isSuperAdmin ? <AccountsPanel /> : tab === "pedidos" ? <OrdersPanel /> : tab === "configuracion" ? <SettingsPanel /> : (<>
         <div className="mb-5 flex flex-wrap items-center gap-2">
           {[{ slug: "todos", menuLabel: "Todos" }, ...catalogs].map((c) => (
             <Button key={c.slug} size="sm" variant={filter === c.slug ? "default" : "outline"} onClick={() => setFilter(c.slug)}>

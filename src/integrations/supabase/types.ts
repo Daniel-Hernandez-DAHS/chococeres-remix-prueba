@@ -14,6 +14,63 @@ export type Database = {
   }
   public: {
     Tables: {
+      orders: {
+        Row: {
+          address: string
+          created_at: string
+          customer_name: string
+          delivery_date: string
+          delivery_time: string
+          filling: string
+          gift_note: string
+          id: string
+          items: Json
+          notes: string
+          phone: string
+          references_note: string
+          source: string
+          status: string
+          title: string
+          total: number
+        }
+        Insert: {
+          address?: string
+          created_at?: string
+          customer_name?: string
+          delivery_date: string
+          delivery_time?: string
+          filling?: string
+          gift_note?: string
+          id?: string
+          items?: Json
+          notes?: string
+          phone: string
+          references_note?: string
+          source?: string
+          status?: string
+          title?: string
+          total?: number
+        }
+        Update: {
+          address?: string
+          created_at?: string
+          customer_name?: string
+          delivery_date?: string
+          delivery_time?: string
+          filling?: string
+          gift_note?: string
+          id?: string
+          items?: Json
+          notes?: string
+          phone?: string
+          references_note?: string
+          source?: string
+          status?: string
+          title?: string
+          total?: number
+        }
+        Relationships: []
+      }
       products: {
         Row: {
           active: boolean
@@ -74,6 +131,36 @@ export type Database = {
           created_at?: string
           id?: string
           username?: string
+        }
+        Relationships: []
+      }
+      site_settings: {
+        Row: {
+          highlight_1: string
+          highlight_2: string
+          id: number
+          location: string
+          updated_at: string
+          whatsapp_display: string
+          whatsapp_number: string
+        }
+        Insert: {
+          highlight_1?: string
+          highlight_2?: string
+          id?: number
+          location?: string
+          updated_at?: string
+          whatsapp_display?: string
+          whatsapp_number?: string
+        }
+        Update: {
+          highlight_1?: string
+          highlight_2?: string
+          id?: number
+          location?: string
+          updated_at?: string
+          whatsapp_display?: string
+          whatsapp_number?: string
         }
         Relationships: []
       }

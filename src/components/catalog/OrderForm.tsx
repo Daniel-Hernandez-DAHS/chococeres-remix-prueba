@@ -1,6 +1,7 @@
 import { format } from "date-fns";
 import { es as esDateFns } from "date-fns/locale";
 import { CalendarIcon, MessageCircle } from "lucide-react";
+import { useServerFn } from "@tanstack/react-start";
 import { type ReactNode, useState } from "react";
 import { es } from "react-day-picker/locale";
 import { toast } from "sonner";
@@ -31,6 +32,9 @@ import {
   minDeliveryDate,
   TIME_SLOTS,
 } from "@/lib/order";
+import type { WebOrder } from "@/lib/orders";
+import { submitWebOrder } from "@/lib/orders.functions";
+import { useSiteSettings } from "@/lib/settings";
 import { cn } from "@/lib/utils";
 
 type FormState = {
@@ -92,6 +96,9 @@ export function OrderForm({ lines, orderTitle }: { lines: CartLine[]; orderTitle
   const [errors, setErrors] = useState<Errors>({});
   const [dateOpen, setDateOpen] = useState(false);
   const [pendingMessage, setPendingMessage] = useState<string | null>(null);
+  const [pendingOrder, setPendingOrder] = useState<WebOrder | null>(null);
+  const settings = useSiteSettings();
+  const saveOrder = useServerFn(submitWebOrder);
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) => {
     setForm((f) => ({ ...f, [key]: value }));
@@ -123,13 +130,22 @@ export function OrderForm({ lines, orderTitle }: { lines: CartLine[]; orderTitle
 
     if (!result.success) return;
 
-    setPendingMessage(buildOrderMessage(result.data, lines, orderTitle));
+    const d = result.data;
+    setPendingOrder({
+      name: d.name, phone: d.phone, address: d.address, references: d.references,
+      date: format(d.date, "yyyy-MM-dd"), time: d.time, filling: d.filling, giftNote: d.giftNote,
+      title: orderTitle ?? "Pedido Navideño Chococeres",
+      items: lines.map((l) => ({ name: l.product.name, quantity: l.quantity, price: l.product.price })),
+    });
+    setPendingMessage(buildOrderMessage(d, lines, orderTitle));
   };
 
   const confirmOrder = () => {
     if (!pendingMessage) return;
-    window.open(buildWhatsAppUrl(pendingMessage), "_blank", "noopener,noreferrer");
+    window.open(buildWhatsAppUrl(pendingMessage, settings.whatsapp_number), "_blank", "noopener,noreferrer");
+    if (pendingOrder) saveOrder({ data: pendingOrder }).catch(() => undefined);
     setPendingMessage(null);
+    setPendingOrder(null);
   };
 
   const minDate = minDeliveryDate();

@@ -114,6 +114,6 @@ export function buildOrderMessage(
   return rows.filter((r): r is string => r !== null).join("\n");
 }
 
-export function buildWhatsAppUrl(message: string): string {
-  return `https://wa.me/${brand.whatsappNumber}?text=${encodeURIComponent(message)}`;
+export function buildWhatsAppUrl(message: string, number: string = brand.whatsappNumber): string {
+  return `https://wa.me/${number}?text=${encodeURIComponent(message)}`;
 }

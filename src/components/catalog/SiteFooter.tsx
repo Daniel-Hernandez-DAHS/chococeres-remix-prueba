@@ -2,9 +2,12 @@ import { Instagram, MapPin, MessageCircle } from "lucide-react";
 
 import { brand } from "@/data/brand";
 
+import { useSiteSettings } from "@/lib/settings";
+
 import { StarIcon } from "./Stars";
 
 export function SiteFooter() {
+  const settings = useSiteSettings();
   return (
     <footer className="relative overflow-hidden bg-chocolate text-chocolate-foreground">
       <div className="mx-auto flex max-w-6xl flex-col items-center gap-4 px-5 py-12 text-center">
@@ -25,17 +28,17 @@ export function SiteFooter() {
             <Instagram className="size-5" /> {brand.instagramHandle}
           </a>
           <a
-            href={`https://wa.me/${brand.whatsappNumber}`}
+            href={`https://wa.me/${settings.whatsapp_number}`}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label={`Escríbenos por WhatsApp al ${brand.whatsappDisplay}`}
+            aria-label={`Escríbenos por WhatsApp al ${settings.whatsapp_display}`}
             className="inline-flex items-center gap-2 rounded-full bg-chocolate-foreground/10 px-4 py-2 font-semibold transition-colors hover:bg-chocolate-foreground/20"
           >
             <MessageCircle className="size-4" />
           </a>
         </div>
         <p className="inline-flex items-center gap-1 text-xs opacity-70">
-          <MapPin className="size-3.5" /> {brand.location}
+          <MapPin className="size-3.5" /> {settings.location}
         </p>
       </div>
     </footer>

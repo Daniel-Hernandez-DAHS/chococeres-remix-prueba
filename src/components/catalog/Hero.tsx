@@ -1,6 +1,7 @@
 import { MapPin } from "lucide-react";
 
 import { brand } from "@/data/brand";
+import { useSiteSettings } from "@/lib/settings";
 import { type Catalog, getCatalog } from "@/data/catalogs";
 
 import { BrandMark } from "./BrandMark";
@@ -9,6 +10,7 @@ import { ChocolateDrip } from "./ChocolateDrip";
 import { StarField, StarIcon } from "./Stars";
 
 export function Hero({ catalog = getCatalog("general") }: { catalog?: Catalog }) {
+  const settings = useSiteSettings();
   return (
     <header className="relative isolate overflow-hidden bg-background">
       {brand.heroImage && (
@@ -37,10 +39,10 @@ export function Hero({ catalog = getCatalog("general") }: { catalog?: Catalog })
         <p className="mt-4 max-w-md text-lg text-foreground/80">{brand.tagline}.</p>
 
         <ul className="mt-5 flex flex-wrap justify-center gap-2 text-sm font-semibold text-chocolate">
-          <li className="rounded-full border border-border bg-card px-3 py-1">Frases personalizadas</li>
-          <li className="rounded-full border border-border bg-card px-3 py-1">Chocolates rellenos</li>
+          <li className="rounded-full border border-border bg-card px-3 py-1">{settings.highlight_1}</li>
+          <li className="rounded-full border border-border bg-card px-3 py-1">{settings.highlight_2}</li>
           <li className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-3 py-1">
-            <MapPin className="size-3.5 text-primary" /> {brand.location}
+            <MapPin className="size-3.5 text-primary" /> {settings.location}
           </li>
         </ul>
 
