@@ -9,6 +9,10 @@ export type SiteSettings = {
   highlight_1: string;
   highlight_2: string;
   location: string;
+  logo_url: string | null;
+  slogan: string;
+  hero_badge: string;
+  hero_title: string;
 };
 
 export const defaultSettings: SiteSettings = {
@@ -17,6 +21,10 @@ export const defaultSettings: SiteSettings = {
   highlight_1: "Frases personalizadas",
   highlight_2: "Chocolates rellenos",
   location: brand.location,
+  logo_url: brand.logo,
+  slogan: brand.tagline,
+  hero_badge: "Detalles para toda ocasión",
+  hero_title: "Detalles con sabor a chocolate para cualquier momento",
 };
 
 export const settingsQuery = queryOptions({
@@ -24,7 +32,7 @@ export const settingsQuery = queryOptions({
   queryFn: async (): Promise<SiteSettings> => {
     const { data, error } = await supabase
       .from("site_settings")
-      .select("whatsapp_number, whatsapp_display, highlight_1, highlight_2, location")
+      .select("whatsapp_number, whatsapp_display, highlight_1, highlight_2, location, logo_url, slogan, hero_badge, hero_title")
       .eq("id", 1)
       .maybeSingle();
     if (error) throw error;

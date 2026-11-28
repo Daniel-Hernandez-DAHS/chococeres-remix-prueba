@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as SlugRouteImport } from './routes/$slug'
 import { Route as ChocoadminRouteImport } from './routes/chocoadmin'
 import { Route as CumpleanosRouteImport } from './routes/cumpleanos'
 import { Route as MadresRouteImport } from './routes/madres'
@@ -19,6 +20,11 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SlugRoute = SlugRouteImport.update({
+  id: '/$slug',
+  path: '/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ChocoadminRoute = ChocoadminRouteImport.update({
@@ -49,6 +55,7 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/$slug': typeof SlugRoute
   '/chocoadmin': typeof ChocoadminRoute
   '/cumpleanos': typeof CumpleanosRoute
   '/madres': typeof MadresRoute
@@ -57,6 +64,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/$slug': typeof SlugRoute
   '/chocoadmin': typeof ChocoadminRoute
   '/cumpleanos': typeof CumpleanosRoute
   '/madres': typeof MadresRoute
@@ -66,6 +74,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/$slug': typeof SlugRoute
   '/chocoadmin': typeof ChocoadminRoute
   '/cumpleanos': typeof CumpleanosRoute
   '/madres': typeof MadresRoute
@@ -76,6 +85,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/$slug'
     | '/chocoadmin'
     | '/cumpleanos'
     | '/madres'
@@ -84,6 +94,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/$slug'
     | '/chocoadmin'
     | '/cumpleanos'
     | '/madres'
@@ -92,6 +103,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/$slug'
     | '/chocoadmin'
     | '/cumpleanos'
     | '/madres'
@@ -101,6 +113,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  SlugRoute: typeof SlugRoute
   ChocoadminRoute: typeof ChocoadminRoute
   CumpleanosRoute: typeof CumpleanosRoute
   MadresRoute: typeof MadresRoute
@@ -115,6 +128,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/$slug': {
+      id: '/$slug'
+      path: '/$slug'
+      fullPath: '/$slug'
+      preLoaderRoute: typeof SlugRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/chocoadmin': {
@@ -157,6 +177,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  SlugRoute: SlugRoute,
   ChocoadminRoute: ChocoadminRoute,
   CumpleanosRoute: CumpleanosRoute,
   MadresRoute: MadresRoute,

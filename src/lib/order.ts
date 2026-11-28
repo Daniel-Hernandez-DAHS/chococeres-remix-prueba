@@ -6,7 +6,14 @@ import type { Product } from "@/data/products";
 
 export type Cart = Record<string, number>;
 
-export type CartLine = { product: Product; quantity: number; subtotal: number };
+export type Topping = { id: string; name: string; price: number };
+
+export type CartLine = { key: string; product: Product; topping?: Topping; quantity: number; subtotal: number };
+
+/** Precio de una unidad: producto + relleno elegido. */
+export function unitPrice(product: Product, topping?: Topping): number {
+  return product.price + (topping?.price ?? 0);
+}
 
 export const MAX_QTY_PER_PRODUCT = 50;
 /** Días de anticipación mínimos para la entrega */
@@ -20,7 +27,7 @@ export function formatCOP(value: number): string {
 export function cartLines(cart: Cart, catalog: Product[]): CartLine[] {
   return catalog.flatMap((p) => {
     const quantity = cart[p.id] ?? 0;
-    return quantity > 0 ? [{ product: p, quantity, subtotal: quantity * p.price }] : [];
+    return quantity > 0 ? [{ key: p.id, product: p, quantity, subtotal: quantity * p.price }] : [];
   });
 }
 
@@ -108,7 +115,11 @@ export function buildOrderMessage(
     details.filling ? `Relleno o color: ${details.filling}` : null,
     details.giftNote ? `Nota para la tarjeta: ${details.giftNote}` : null,
     "Pedido:",
-    ...lines.map((l) => `- ${l.quantity} x ${l.product.name} (${formatCOP(l.product.price)})`),
+    ...lines.map((l) =>
+      l.topping
+        ? `- ${l.quantity} x ${l.product.name} + ${l.topping.name} (${formatCOP(unitPrice(l.product, l.topping))})`
+        : `- ${l.quantity} x ${l.product.name} (${formatCOP(l.product.price)})`,
+    ),
     `Total: ${formatCOP(cartTotal(lines))}`,
   ];
   return rows.filter((r): r is string => r !== null).join("\n");

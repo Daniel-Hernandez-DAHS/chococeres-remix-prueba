@@ -1,12 +1,14 @@
 import { brand } from "@/data/brand";
+import { useSiteSettings } from "@/lib/settings";
 import { cn } from "@/lib/utils";
 
 /** Muestra el logo si existe; si no, solo el nombre de la marca. */
 export function BrandMark({ className, size = "lg" }: { className?: string; size?: "sm" | "lg" }) {
-  if (brand.logo) {
+  const { logo_url } = useSiteSettings();
+  if (logo_url) {
     return (
       <img
-        src={brand.logo}
+        src={logo_url}
         alt={brand.name}
         className={cn(
           "rounded-full object-contain",

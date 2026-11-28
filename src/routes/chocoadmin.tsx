@@ -16,8 +16,10 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { OrdersPanel } from "@/components/admin/OrdersPanel";
+import { PanelsDialog } from "@/components/admin/PanelsDialog";
 import { SettingsPanel } from "@/components/admin/SettingsPanel";
-import { catalogs } from "@/data/catalogs";
+import { catalogsQuery } from "@/lib/catalogs-db";
+import { toppingsQuery } from "@/lib/toppings";
 import { supabase } from "@/integrations/supabase/client";
 import { MIN_PASSWORD_LENGTH, newAdminSchema } from "@/lib/admin-rules";
 import { createAdmin, deleteAdmin, listAdmins, requestPasswordReset, signInWithLogin } from "@/lib/admin.functions";
@@ -248,12 +250,13 @@ type Draft = {
   price: string;
   tag: string;
   catalogs: string[];
+  toppingIds: string[];
   active: boolean;
   images: string[];
   files: File[];
 };
 
-const emptyDraft: Draft = { name: "", description: "", price: "", tag: "", catalogs: ["general"], active: true, images: [], files: [] };
+const emptyDraft: Draft = { name: "", description: "", price: "", tag: "", catalogs: ["general"], toppingIds: [], active: true, images: [], files: [] };
 
 function ProductsPanel({ email, onSignOut, isSuperAdmin }: { email: string; onSignOut: () => void; isSuperAdmin: boolean }) {
   const [tab, setTab] = useState<"productos" | "pedidos" | "configuracion" | "cuentas">("pedidos");
@@ -261,6 +264,11 @@ function ProductsPanel({ email, onSignOut, isSuperAdmin }: { email: string; onSi
   const { data: products = [], isLoading } = useQuery(adminProductsQuery);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [filter, setFilter] = useState<string>("todos");
+  const [panelsOpen, setPanelsOpen] = useState(false);
+  const { data: panelRows = [] } = useQuery(catalogsQuery);
+  const catalogs = panelRows.map((c) => ({ slug: c.slug, menuLabel: c.menu_label, active: c.active }));
+  const { data: allToppings = [] } = useQuery(toppingsQuery);
+  const activeToppings = allToppings.filter((t) => t.active);
 
   const refresh = () => qc.invalidateQueries({ queryKey: ["products"] });
 
@@ -306,6 +314,7 @@ function ProductsPanel({ email, onSignOut, isSuperAdmin }: { email: string; onSi
         price,
         tag: d.tag.trim() || null,
         catalogs: d.catalogs,
+        topping_ids: d.toppingIds,
         active: d.active,
         image_url,
         images,
@@ -358,6 +367,7 @@ function ProductsPanel({ email, onSignOut, isSuperAdmin }: { email: string; onSi
               {c.menuLabel}
             </Button>
           ))}
+          <Button size="sm" variant="secondary" onClick={() => setPanelsOpen(true)}><Pencil /> Editar paneles</Button>
           <Button className="ml-auto" onClick={() => setDraft({ ...emptyDraft, catalogs: filter === "todos" ? ["general"] : [filter] })}>
             <Plus /> Nuevo producto
           </Button>
@@ -384,7 +394,7 @@ function ProductsPanel({ email, onSignOut, isSuperAdmin }: { email: string; onSi
                   {p.active ? "Visible" : "Oculto"}
                 </label>
                 <Button size="icon" variant="outline" aria-label="Editar" onClick={() =>
-                  setDraft({ id: p.id, name: p.name, description: p.description, price: String(p.price), tag: p.tag ?? "", catalogs: p.catalogs, active: p.active, images: p.images?.length ? p.images : p.image_url ? [p.image_url] : [], files: [] })
+                  setDraft({ id: p.id, name: p.name, description: p.description, price: String(p.price), tag: p.tag ?? "", catalogs: p.catalogs, toppingIds: p.topping_ids ?? [], active: p.active, images: p.images?.length ? p.images : p.image_url ? [p.image_url] : [], files: [] })
                 }>
                   <Pencil />
                 </Button>
@@ -399,6 +409,7 @@ function ProductsPanel({ email, onSignOut, isSuperAdmin }: { email: string; onSi
         </>)}
       </main>
 
+      <PanelsDialog open={panelsOpen} onOpenChange={setPanelsOpen} />
       <Dialog open={!!draft} onOpenChange={(o) => !o && setDraft(null)}>
         <DialogContent className="max-h-[90vh] overflow-y-auto">
           {draft && (
@@ -433,9 +444,30 @@ function ProductsPanel({ email, onSignOut, isSuperAdmin }: { email: string; onSi
                         setDraft({ ...draft, catalogs: v ? [...draft.catalogs, c.slug] : draft.catalogs.filter((s) => s !== c.slug) })
                       }
                     />
-                    {c.menuLabel}
+                    {c.menuLabel}{!c.active && <span className="text-xs text-muted-foreground">(oculto)</span>}
                   </label>
                 ))}
+              </fieldset>
+              <fieldset className="space-y-2">
+                <legend className="text-sm font-medium">Rellenos</legend>
+                {activeToppings.length === 0 ? (
+                  <p className="text-xs text-muted-foreground">No hay rellenos activos. Créalos en Configuración.</p>
+                ) : (
+                  <>
+                    <p className="text-xs text-muted-foreground">Marca los rellenos que el cliente puede elegir para este producto.</p>
+                    {activeToppings.map((t) => (
+                      <label key={t.id} className="flex items-center gap-2 text-sm">
+                        <Checkbox
+                          checked={draft.toppingIds.includes(t.id)}
+                          onCheckedChange={(v) =>
+                            setDraft({ ...draft, toppingIds: v ? [...draft.toppingIds, t.id] : draft.toppingIds.filter((x) => x !== t.id) })
+                          }
+                        />
+                        {t.name} <span className="text-xs text-muted-foreground">{t.price ? `+${formatCOP(t.price)}` : "+$0"}</span>
+                      </label>
+                    ))}
+                  </>
+                )}
               </fieldset>
               <label className="flex items-center gap-2 text-sm">
                 <Switch checked={draft.active} onCheckedChange={(v) => setDraft({ ...draft, active: v })} /> Visible en la tienda

@@ -16,12 +16,14 @@ export type DbProduct = {
   catalogs: string[];
   active: boolean;
   sort_order: number;
+  topping_ids: string[];
 };
 
 export function toProduct(p: DbProduct): Product {
   const images = p.images?.length ? p.images : p.image_url ? [p.image_url] : [];
   const product: Product = { id: p.id, name: p.name, description: p.description, price: p.price, image: images[0] ?? null, images };
   if (p.tag) product.tag = p.tag;
+  if (p.topping_ids?.length) product.toppingIds = p.topping_ids;
   return product;
 }
 

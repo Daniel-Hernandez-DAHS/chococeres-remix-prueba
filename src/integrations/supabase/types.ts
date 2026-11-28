@@ -14,6 +14,42 @@ export type Database = {
   }
   public: {
     Tables: {
+      catalogs: {
+        Row: {
+          active: boolean
+          badge: string
+          created_at: string
+          heading: string
+          menu_label: string
+          order_title: string
+          section_title: string
+          slug: string
+          sort_order: number
+        }
+        Insert: {
+          active?: boolean
+          badge?: string
+          created_at?: string
+          heading?: string
+          menu_label: string
+          order_title?: string
+          section_title?: string
+          slug: string
+          sort_order?: number
+        }
+        Update: {
+          active?: boolean
+          badge?: string
+          created_at?: string
+          heading?: string
+          menu_label?: string
+          order_title?: string
+          section_title?: string
+          slug?: string
+          sort_order?: number
+        }
+        Relationships: []
+      }
       orders: {
         Row: {
           address: string
@@ -84,6 +120,7 @@ export type Database = {
           price: number
           sort_order: number
           tag: string | null
+          topping_ids: string[]
           updated_at: string
         }
         Insert: {
@@ -98,6 +135,7 @@ export type Database = {
           price?: number
           sort_order?: number
           tag?: string | null
+          topping_ids?: string[]
           updated_at?: string
         }
         Update: {
@@ -112,6 +150,7 @@ export type Database = {
           price?: number
           sort_order?: number
           tag?: string | null
+          topping_ids?: string[]
           updated_at?: string
         }
         Relationships: []
@@ -136,31 +175,70 @@ export type Database = {
       }
       site_settings: {
         Row: {
+          hero_badge: string
+          hero_title: string
           highlight_1: string
           highlight_2: string
           id: number
           location: string
+          logo_url: string | null
+          slogan: string
           updated_at: string
           whatsapp_display: string
           whatsapp_number: string
         }
         Insert: {
+          hero_badge?: string
+          hero_title?: string
           highlight_1?: string
           highlight_2?: string
           id?: number
           location?: string
+          logo_url?: string | null
+          slogan?: string
           updated_at?: string
           whatsapp_display?: string
           whatsapp_number?: string
         }
         Update: {
+          hero_badge?: string
+          hero_title?: string
           highlight_1?: string
           highlight_2?: string
           id?: number
           location?: string
+          logo_url?: string | null
+          slogan?: string
           updated_at?: string
           whatsapp_display?: string
           whatsapp_number?: string
+        }
+        Relationships: []
+      }
+      toppings: {
+        Row: {
+          active: boolean
+          created_at: string
+          id: string
+          name: string
+          price: number
+          sort_order: number
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          id?: string
+          name: string
+          price?: number
+          sort_order?: number
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          id?: string
+          name?: string
+          price?: number
+          sort_order?: number
         }
         Relationships: []
       }

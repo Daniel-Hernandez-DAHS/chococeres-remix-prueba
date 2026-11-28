@@ -1,6 +1,6 @@
 import { ShoppingBag, Trash2 } from "lucide-react";
 
-import { type CartLine, formatCOP } from "@/lib/order";
+import { type CartLine, formatCOP, unitPrice } from "@/lib/order";
 
 import { ProductImage } from "./ProductImage";
 
@@ -24,14 +24,15 @@ export function OrderSummary({ lines, total, onRemove }: Props) {
       ) : (
         <ul className="mt-4 divide-y divide-border">
           {lines.map((l) => (
-            <li key={l.product.id} className="flex items-center gap-3 py-3">
+            <li key={l.key} className="flex items-center gap-3 py-3">
               <div className="size-12 shrink-0 overflow-hidden rounded-xl">
                 <ProductImage src={l.product.image} alt={l.product.name} compact />
               </div>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold text-chocolate">{l.product.name}</p>
+                {l.topping && <p className="truncate text-xs font-semibold text-primary">+ {l.topping.name}</p>}
                 <p className="text-xs text-muted-foreground">
-                  {l.quantity} x {formatCOP(l.product.price)}
+                  {l.quantity} x {formatCOP(unitPrice(l.product, l.topping))}
                 </p>
               </div>
               <span className="font-display text-sm font-semibold tabular-nums text-chocolate">
@@ -39,7 +40,7 @@ export function OrderSummary({ lines, total, onRemove }: Props) {
               </span>
               <button
                 type="button"
-                onClick={() => onRemove(l.product.id)}
+                onClick={() => onRemove(l.key)}
                 className="rounded-full p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-primary"
                 aria-label={`Quitar ${l.product.name}`}
               >

@@ -43,6 +43,13 @@
       "when": 1795784126781,
       "tag": "0005_settings_and_orders",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795824730275,
+      "tag": "0006_toppings_panels_branding",
+      "breakpoints": true
     }
   ]
 }

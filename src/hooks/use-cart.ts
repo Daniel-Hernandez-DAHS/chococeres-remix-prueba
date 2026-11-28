@@ -1,17 +1,20 @@
 import { useEffect, useSyncExternalStore } from "react";
 
 import type { Product } from "@/data/products";
-import { MAX_QTY_PER_PRODUCT, type CartLine } from "@/lib/order";
+import { MAX_QTY_PER_PRODUCT, type CartLine, type Topping, unitPrice } from "@/lib/order";
 
-/** Shared cart for every catalog page: lives across page changes and reloads (sessionStorage). */
-type Item = { product: Product; quantity: number };
+/** Shared cart for every catalog page: lives across page changes and reloads (sessionStorage).
+ *  One line per product + topping combination. */
+type Item = { product: Product; topping?: Topping; quantity: number };
 type State = Record<string, Item>;
 
-const KEY = "chococeres-cart";
+const KEY = "chococeres-cart-v2";
 const EMPTY: State = {};
 let state: State = EMPTY;
 let loaded = false;
 const listeners = new Set<() => void>();
+
+export const lineKey = (productId: string, toppingId?: string) => (toppingId ? `${productId}::${toppingId}` : productId);
 
 function emit() {
   try {
@@ -34,18 +37,24 @@ function load() {
   listeners.forEach((l) => l());
 }
 
-export function setCartQty(product: Product, qty: number) {
+export function setLineQty(product: Product, topping: Topping | undefined, qty: number) {
+  const key = lineKey(product.id, topping?.id);
   const quantity = Math.max(0, Math.min(MAX_QTY_PER_PRODUCT, qty));
   const next = { ...state };
-  if (quantity === 0) delete next[product.id];
-  else next[product.id] = { product, quantity };
+  if (quantity === 0) delete next[key];
+  else next[key] = topping ? { product, topping, quantity } : { product, quantity };
   state = next;
   emit();
 }
 
-export function removeFromCart(id: string) {
+export function addToCart(product: Product, topping?: Topping, qty = 1) {
+  const current = state[lineKey(product.id, topping?.id)]?.quantity ?? 0;
+  setLineQty(product, topping, current + qty);
+}
+
+export function removeFromCart(key: string) {
   const next = { ...state };
-  delete next[id];
+  delete next[key];
   state = next;
   emit();
 }
@@ -63,10 +72,13 @@ export function useCart(currentProducts: Product[]) {
 
   // Keep stored product info (price, name) in sync with what the store shows now.
   const fresh = new Map(currentProducts.map((p) => [p.id, p]));
-  const lines: CartLine[] = Object.values(items).map(({ product, quantity }) => {
+  const lines: CartLine[] = Object.entries(items).map(([key, { product, topping, quantity }]) => {
     const p = fresh.get(product.id) ?? product;
-    return { product: p, quantity, subtotal: p.price * quantity };
+    const line: CartLine = { key, product: p, quantity, subtotal: unitPrice(p, topping) * quantity };
+    if (topping) line.topping = topping;
+    return line;
   });
-  const qtyOf = (id: string) => items[id]?.quantity ?? 0;
+  const qtyOf = (productId: string) =>
+    Object.values(items).reduce((s, i) => (i.product.id === productId ? s + i.quantity : s), 0);
   return { lines, qtyOf };
 }

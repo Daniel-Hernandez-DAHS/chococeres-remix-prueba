@@ -8,12 +8,15 @@ import { OrderSummary } from "@/components/catalog/OrderSummary";
 import { ProductCard } from "@/components/catalog/ProductCard";
 import { SiteFooter } from "@/components/catalog/SiteFooter";
 import { StarIcon } from "@/components/catalog/Stars";
-import type { Catalog } from "@/data/catalogs";
+import { type Catalog, getCatalog } from "@/data/catalogs";
+import { useStoreCatalog } from "@/lib/catalogs-db";
+import { toppingsFor, useToppings } from "@/lib/toppings";
 import { catalogProductsQuery, fallbackFor } from "@/lib/products-db";
-import { removeFromCart, setCartQty, useCart } from "@/hooks/use-cart";
+import { addToCart, removeFromCart, setLineQty, useCart } from "@/hooks/use-cart";
 import { cartCount, cartTotal } from "@/lib/order";
 
-export function catalogHead(catalog: Catalog) {
+export function catalogHead(slug: string) {
+  const catalog = getCatalog(slug);
   return {
     meta: [
       { title: catalog.seoTitle },
@@ -40,7 +43,20 @@ function SectionTitle({ eyebrow, title, text }: { eyebrow: string; title: string
   );
 }
 
-export function CatalogPage({ catalog }: { catalog: Catalog }) {
+export function CatalogPage({ slug }: { slug: string }) {
+  const { catalog: live, loading } = useStoreCatalog(slug);
+  if (!live) {
+    return (
+      <div className="grid min-h-screen place-items-center px-5 text-center">
+        <p className="text-muted-foreground">{loading ? "Cargando catálogo…" : "Este catálogo no está disponible."}</p>
+      </div>
+    );
+  }
+  return <CatalogView catalog={live} />;
+}
+
+function CatalogView({ catalog }: { catalog: Catalog }) {
+  const allToppings = useToppings();
   const fallback = useMemo(() => fallbackFor(catalog.slug), [catalog]);
   const { data } = useQuery({ ...catalogProductsQuery(catalog.slug), placeholderData: fallback });
   const products = data ?? fallback;
@@ -62,7 +78,14 @@ export function CatalogPage({ catalog }: { catalog: Catalog }) {
           <div className="grid gap-8 lg:grid-cols-[1fr_340px]">
             <div className="grid gap-5 sm:grid-cols-2">
               {products.map((p) => (
-                <ProductCard key={p.id} product={p} quantity={qtyOf(p.id)} onChange={(q) => setCartQty(p, q)} />
+                <ProductCard
+                  key={p.id}
+                  product={p}
+                  quantity={qtyOf(p.id)}
+                  toppings={toppingsFor(allToppings, p.toppingIds)}
+                  onChange={(q) => setLineQty(p, undefined, q)}
+                  onAddWithTopping={(t) => addToCart(p, t)}
+                />
               ))}
             </div>
             <aside className="hidden lg:block">

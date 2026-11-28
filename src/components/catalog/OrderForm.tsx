@@ -27,10 +27,10 @@ import {
   buildWhatsAppUrl,
   type CartLine,
   createOrderSchema,
-  FILLINGS,
   formatTime12,
   minDeliveryDate,
   TIME_SLOTS,
+  unitPrice,
 } from "@/lib/order";
 import type { WebOrder } from "@/lib/orders";
 import { submitWebOrder } from "@/lib/orders.functions";
@@ -135,7 +135,7 @@ export function OrderForm({ lines, orderTitle }: { lines: CartLine[]; orderTitle
       name: d.name, phone: d.phone, address: d.address, references: d.references,
       date: format(d.date, "yyyy-MM-dd"), time: d.time, filling: d.filling, giftNote: d.giftNote,
       title: orderTitle ?? "Pedido Navideño Chococeres",
-      items: lines.map((l) => ({ name: l.product.name, quantity: l.quantity, price: l.product.price })),
+      items: lines.map((l) => ({ name: l.topping ? `${l.product.name} + ${l.topping.name}` : l.product.name, quantity: l.quantity, price: unitPrice(l.product, l.topping) })),
     });
     setPendingMessage(buildOrderMessage(d, lines, orderTitle));
   };
@@ -260,22 +260,6 @@ export function OrderForm({ lines, orderTitle }: { lines: CartLine[]; orderTitle
         </Field>
       </div>
       <p className="-mt-2 text-xs text-muted-foreground">Recibimos pedidos con al menos 1 día de anticipación.</p>
-
-      <Field id="field-filling" label="Relleno o color específico" hint="opcional" error={errors.filling}>
-        <Select value={form.filling} onValueChange={(v) => set("filling", v === "ninguno" ? "" : v)}>
-          <SelectTrigger id="field-filling" aria-invalid={!!errors.filling} className={cn(inputClass, "w-full")}>
-            <SelectValue placeholder="Elegir" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="ninguno">Sin preferencia</SelectItem>
-            {FILLINGS.map((f) => (
-              <SelectItem key={f} value={f}>
-                {f}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </Field>
 
       <Field id="field-giftNote" label="Nota para la tarjeta de regalo" hint="opcional" error={errors.giftNote}>
         <Textarea

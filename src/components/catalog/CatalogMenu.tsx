@@ -9,9 +9,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { type CatalogSlug, catalogs } from "@/data/catalogs";
+import type { CatalogSlug } from "@/data/catalogs";
+import { useStoreCatalogs } from "@/lib/catalogs-db";
 
 export function CatalogMenu({ current }: { current: CatalogSlug }) {
+  const catalogs = useStoreCatalogs();
   const active = catalogs.find((c) => c.slug === current);
   return (
     <DropdownMenu>
@@ -25,12 +27,15 @@ export function CatalogMenu({ current }: { current: CatalogSlug }) {
         <DropdownMenuSeparator />
         {catalogs.map((c) => (
           <DropdownMenuItem key={c.slug} asChild>
-            <Link
-              to={c.path}
-              className={c.slug === current ? "font-semibold text-primary" : "text-chocolate"}
-            >
-              {c.menuLabel}
-            </Link>
+            {c.slug === "general" ? (
+              <Link to="/" className={c.slug === current ? "font-semibold text-primary" : "text-chocolate"}>
+                {c.menuLabel}
+              </Link>
+            ) : (
+              <Link to="/$slug" params={{ slug: c.slug }} className={c.slug === current ? "font-semibold text-primary" : "text-chocolate"}>
+                {c.menuLabel}
+              </Link>
+            )}
           </DropdownMenuItem>
         ))}
       </DropdownMenuContent>

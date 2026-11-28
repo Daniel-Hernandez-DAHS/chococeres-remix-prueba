@@ -2,15 +2,16 @@ import { MapPin } from "lucide-react";
 
 import { brand } from "@/data/brand";
 import { useSiteSettings } from "@/lib/settings";
-import { type Catalog, getCatalog } from "@/data/catalogs";
+import type { Catalog } from "@/data/catalogs";
 
 import { BrandMark } from "./BrandMark";
 import { CatalogMenu } from "./CatalogMenu";
 import { ChocolateDrip } from "./ChocolateDrip";
 import { StarField, StarIcon } from "./Stars";
 
-export function Hero({ catalog = getCatalog("general") }: { catalog?: Catalog }) {
+export function Hero({ catalog }: { catalog: Catalog }) {
   const settings = useSiteSettings();
+  const isHome = catalog.slug === "general";
   return (
     <header className="relative isolate overflow-hidden bg-background">
       {brand.heroImage && (
@@ -29,14 +30,14 @@ export function Hero({ catalog = getCatalog("general") }: { catalog?: Catalog })
         <BrandMark className="mb-6 text-3xl md:text-4xl" />
 
         <p className="mb-4 inline-flex items-center gap-2 rounded-full bg-primary px-4 py-1.5 font-display text-sm font-medium text-primary-foreground">
-          <StarIcon className="size-3.5" /> {catalog.badge}
+          <StarIcon className="size-3.5" /> {isHome ? settings.hero_badge : catalog.badge}
         </p>
 
         <h1 className="text-4xl font-semibold leading-[1.05] text-chocolate sm:text-5xl md:text-6xl">
-          {catalog.heading}
+          {isHome ? settings.hero_title : catalog.heading}
         </h1>
 
-        <p className="mt-4 max-w-md text-lg text-foreground/80">{brand.tagline}.</p>
+        <p className="mt-4 max-w-md text-lg text-foreground/80">{settings.slogan}</p>
 
         <ul className="mt-5 flex flex-wrap justify-center gap-2 text-sm font-semibold text-chocolate">
           <li className="rounded-full border border-border bg-card px-3 py-1">{settings.highlight_1}</li>

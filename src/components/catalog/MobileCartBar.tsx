@@ -16,9 +16,9 @@ export function MobileCartBar({ lines, total, count }: Props) {
       <div className={cn("grid transition-all duration-300", open ? "grid-rows-[1fr]" : "grid-rows-[0fr]")}>
         <ul className="overflow-hidden px-5">
           {lines.map((l) => (
-            <li key={l.product.id} className="flex justify-between gap-3 border-b border-border py-2 text-sm first:pt-4">
+            <li key={l.key} className="flex justify-between gap-3 border-b border-border py-2 text-sm first:pt-4">
               <span className="truncate text-chocolate">
-                {l.quantity} x {l.product.name}
+                {l.quantity} x {l.product.name}{l.topping ? ` + ${l.topping.name}` : ""}
               </span>
               <span className="shrink-0 font-semibold tabular-nums text-chocolate">{formatCOP(l.subtotal)}</span>
             </li>

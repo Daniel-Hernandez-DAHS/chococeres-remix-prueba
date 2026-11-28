@@ -94,3 +94,12 @@ describe("pedido", () => {
     expect(result.success).toBe(true);
   });
 });
+
+describe("toppings", () => {
+  it("unit price is product price plus the chosen topping", async () => {
+    const { unitPrice } = await import("./order");
+    const p = { id: "x", name: "Caja", description: "", price: 30000, image: null };
+    expect(unitPrice(p, { id: "t", name: "Nutella", price: 2000 })).toBe(32000);
+    expect(unitPrice(p)).toBe(30000);
+  });
+});

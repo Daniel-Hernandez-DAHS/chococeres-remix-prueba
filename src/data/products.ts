@@ -10,6 +10,8 @@ export type Product = {
   /** Galería opcional (la primera es la portada). */
   images?: string[];
   tag?: string;
+  /** Rellenos habilitados para este producto */
+  toppingIds?: string[];
 };
 
 /**

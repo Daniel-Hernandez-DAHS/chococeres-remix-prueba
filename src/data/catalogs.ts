@@ -3,13 +3,13 @@
  * Para mostrar un producto en un catálogo, agrega su `id` (de products.ts) en `productIds`.
  * Un mismo producto puede estar en varios catálogos.
  */
-export type CatalogSlug = "general" | "navidad" | "cumpleanos" | "madres";
+export type CatalogSlug = string;
 
 export type Catalog = {
   slug: CatalogSlug;
   /** Nombre corto en el menú */
   menuLabel: string;
-  path: "/" | "/navidad" | "/cumpleanos" | "/madres";
+  path: string;
   badge: string;
   heading: string;
   sectionTitle: string;
@@ -76,5 +76,5 @@ export const catalogs: Catalog[] = [
 ];
 
 export function getCatalog(slug: CatalogSlug): Catalog {
-  return catalogs.find((c) => c.slug === slug)!;
+  return catalogs.find((c) => c.slug === slug) ?? catalogs[0]!;
 }

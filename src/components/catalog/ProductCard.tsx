@@ -1,17 +1,27 @@
+import { Plus } from "lucide-react";
+import { useState } from "react";
+
+import { Button } from "@/components/ui/button";
 import type { Product } from "@/data/products";
-import { formatCOP, MAX_QTY_PER_PRODUCT } from "@/lib/order";
+import { formatCOP, MAX_QTY_PER_PRODUCT, type Topping } from "@/lib/order";
 import { cn } from "@/lib/utils";
 
 import { ProductGallery } from "./ProductGallery";
 import { QuantityControl } from "./QuantityControl";
+import { ToppingDialog } from "./ToppingDialog";
 
 type Props = {
   product: Product;
   quantity: number;
+  /** Toppings enabled for this product; when there are any, "Agregar" asks for one. */
+  toppings: Topping[];
   onChange: (qty: number) => void;
+  onAddWithTopping: (topping: Topping | undefined) => void;
 };
 
-export function ProductCard({ product, quantity, onChange }: Props) {
+export function ProductCard({ product, quantity, toppings, onChange, onAddWithTopping }: Props) {
+  const [open, setOpen] = useState(false);
+  const hasToppings = toppings.length > 0;
   return (
     <article
       className={cn(
@@ -37,14 +47,18 @@ export function ProductCard({ product, quantity, onChange }: Props) {
         <p className="text-sm text-muted-foreground">{product.description}</p>
         <div className="mt-auto flex items-center justify-between gap-3 pt-3">
           <span className="font-display text-xl font-semibold text-chocolate">{formatCOP(product.price)}</span>
-          <QuantityControl
-            quantity={quantity}
-            onChange={onChange}
-            max={MAX_QTY_PER_PRODUCT}
-            label={product.name}
-          />
+          {hasToppings ? (
+            <Button variant="festive" className="h-10 px-5" onClick={() => setOpen(true)} aria-label={`Agregar ${product.name}`}>
+              <Plus /> Agregar
+            </Button>
+          ) : (
+            <QuantityControl quantity={quantity} onChange={onChange} max={MAX_QTY_PER_PRODUCT} label={product.name} />
+          )}
         </div>
       </div>
+      {hasToppings && (
+        <ToppingDialog product={product} toppings={toppings} open={open} onOpenChange={setOpen} onAdd={onAddWithTopping} />
+      )}
     </article>
   );
 }

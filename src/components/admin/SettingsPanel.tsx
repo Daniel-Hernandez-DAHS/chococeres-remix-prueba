@@ -1,12 +1,18 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ImagePlus, Trash2 } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { defaultSettings, settingsQuery, type SiteSettings } from "@/lib/settings";
+
+import { ToppingsManager } from "./ToppingsManager";
+
+export const MAX_SLOGAN = 250;
 
 function formatDisplay(digits: string) {
   const d = digits.startsWith("57") ? digits.slice(2) : digits;
@@ -17,7 +23,15 @@ export function SettingsPanel() {
   const qc = useQueryClient();
   const { data } = useQuery(settingsQuery);
   const [form, setForm] = useState<SiteSettings>(defaultSettings);
+  const [logoFile, setLogoFile] = useState<File | null>(null);
+  const [logoPreview, setLogoPreview] = useState<string | null>(null);
   useEffect(() => { if (data) setForm(data); }, [data]);
+  useEffect(() => {
+    if (!logoFile) { setLogoPreview(null); return; }
+    const url = URL.createObjectURL(logoFile);
+    setLogoPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [logoFile]);
 
   const save = useMutation({
     mutationFn: async (f: SiteSettings) => {
@@ -25,45 +39,99 @@ export function SettingsPanel() {
       if (digits.length === 10) digits = `57${digits}`;
       if (!/^57\d{10}$/.test(digits)) throw new Error("Escribe un celular de 10 dígitos");
       if (!f.highlight_1.trim() || !f.highlight_2.trim() || !f.location.trim()) throw new Error("Completa los tres mensajes");
+      if (!f.hero_badge.trim() || !f.hero_title.trim()) throw new Error("Completa la insignia y el título de la portada");
+      if (f.slogan.trim().length > MAX_SLOGAN) throw new Error(`El slogan admite máximo ${MAX_SLOGAN} caracteres`);
+      let logo_url = f.logo_url;
+      if (logoFile) {
+        const ext = logoFile.name.split(".").pop() ?? "png";
+        const path = `branding/logo-${Date.now()}.${ext}`;
+        const up = await supabase.storage.from("product-images").upload(path, logoFile, { contentType: logoFile.type });
+        if (up.error) throw new Error("No se pudo subir el logo");
+        const signed = await supabase.storage.from("product-images").createSignedUrl(path, 60 * 60 * 24 * 365 * 10);
+        if (signed.error) throw new Error("No se pudo guardar el logo");
+        logo_url = signed.data.signedUrl;
+      }
       const row = {
         whatsapp_number: digits,
         whatsapp_display: formatDisplay(digits),
         highlight_1: f.highlight_1.trim().slice(0, 40),
         highlight_2: f.highlight_2.trim().slice(0, 40),
         location: f.location.trim().slice(0, 60),
+        logo_url,
+        slogan: f.slogan.trim(),
+        hero_badge: f.hero_badge.trim().slice(0, 60),
+        hero_title: f.hero_title.trim().slice(0, 120),
         updated_at: new Date().toISOString(),
       };
       const { error } = await supabase.from("site_settings").update(row).eq("id", 1);
       if (error) throw new Error("No se pudo guardar");
     },
-    onSuccess: () => { toast.success("Configuración guardada"); qc.invalidateQueries({ queryKey: ["site-settings"] }); },
+    onSuccess: () => { toast.success("Configuración guardada"); setLogoFile(null); qc.invalidateQueries({ queryKey: ["site-settings"] }); },
     onError: (e: Error) => toast.error(e.message),
   });
 
-  const field = (key: keyof SiteSettings, label: string, hint?: string) => (
+  const field = (key: "whatsapp_number" | "highlight_1" | "highlight_2" | "location" | "hero_badge" | "hero_title", label: string, hint?: string, max?: number) => (
     <div className="space-y-1.5">
       <Label htmlFor={`set-${key}`}>{label}</Label>
-      <Input id={`set-${key}`} value={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.value })} />
+      <Input id={`set-${key}`} value={form[key]} maxLength={max} onChange={(e) => setForm({ ...form, [key]: e.target.value })} />
       {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
     </div>
   );
 
+  const shownLogo = logoPreview ?? form.logo_url;
+
   return (
-    <form
-      onSubmit={(e: FormEvent) => { e.preventDefault(); save.mutate(form); }}
-      className="max-w-xl space-y-6 rounded-3xl border bg-card p-5 shadow-card"
-    >
-      <section className="space-y-3">
-        <h2 className="font-display text-lg font-semibold text-chocolate">WhatsApp</h2>
-        {field("whatsapp_number", "Número de WhatsApp", "Recibe los pedidos y es el botón de contacto del pie de página. Ej. 300 359 8288")}
-      </section>
-      <section className="space-y-3">
-        <h2 className="font-display text-lg font-semibold text-chocolate">Mensajes destacados de la portada</h2>
-        {field("highlight_1", "Mensaje 1")}
-        {field("highlight_2", "Mensaje 2")}
-        {field("location", "Ubicación")}
-      </section>
-      <Button type="submit" disabled={save.isPending}>{save.isPending ? "Guardando..." : "Guardar cambios"}</Button>
-    </form>
+    <div className="grid max-w-xl gap-6">
+      <form
+        onSubmit={(e: FormEvent) => { e.preventDefault(); save.mutate(form); }}
+        className="space-y-6 rounded-3xl border bg-card p-5 shadow-card"
+      >
+        <section className="space-y-3">
+          <h2 className="font-display text-lg font-semibold text-chocolate">Logo</h2>
+          <div className="flex items-center gap-4">
+            <div className="grid size-24 shrink-0 place-items-center overflow-hidden rounded-full border bg-muted">
+              {shownLogo ? <img src={shownLogo} alt="Logo" className="size-full object-contain" /> : <span className="text-xs text-muted-foreground">Sin logo</span>}
+            </div>
+            <div className="flex flex-col gap-2">
+              <Button type="button" variant="outline" asChild>
+                <label className="cursor-pointer">
+                  <ImagePlus /> {shownLogo ? "Cambiar logo" : "Subir logo"}
+                  <input type="file" accept="image/*" className="sr-only" onChange={(e) => { setLogoFile(e.target.files?.[0] ?? null); e.target.value = ""; }} />
+                </label>
+              </Button>
+              {shownLogo && (
+                <Button type="button" variant="ghost" size="sm" onClick={() => { setLogoFile(null); setForm({ ...form, logo_url: null }); }}>
+                  <Trash2 /> Quitar logo
+                </Button>
+              )}
+              <p className="text-xs text-muted-foreground">Solo 1 imagen. Se ve en la portada y en el panel.</p>
+            </div>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="set-slogan">Slogan</Label>
+            <Textarea id="set-slogan" rows={2} maxLength={MAX_SLOGAN} value={form.slogan} onChange={(e) => setForm({ ...form, slogan: e.target.value })} />
+            <p className="text-right text-xs text-muted-foreground">{form.slogan.length}/{MAX_SLOGAN}</p>
+          </div>
+        </section>
+        <section className="space-y-3">
+          <h2 className="font-display text-lg font-semibold text-chocolate">Portada de la página principal</h2>
+          {field("hero_badge", "Insignia superior", undefined, 60)}
+          {field("hero_title", "Título principal", undefined, 120)}
+          <p className="text-xs text-muted-foreground">El texto bajo el título es el slogan de arriba.</p>
+        </section>
+        <section className="space-y-3">
+          <h2 className="font-display text-lg font-semibold text-chocolate">WhatsApp</h2>
+          {field("whatsapp_number", "Número de WhatsApp", "Recibe los pedidos y es el botón de contacto del pie de página. Ej. 300 359 8288")}
+        </section>
+        <section className="space-y-3">
+          <h2 className="font-display text-lg font-semibold text-chocolate">Mensajes destacados de la portada</h2>
+          {field("highlight_1", "Mensaje 1")}
+          {field("highlight_2", "Mensaje 2")}
+          {field("location", "Ubicación")}
+        </section>
+        <Button type="submit" disabled={save.isPending}>{save.isPending ? "Guardando..." : "Guardar cambios"}</Button>
+      </form>
+      <ToppingsManager />
+    </div>
   );
 }
