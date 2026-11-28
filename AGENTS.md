@@ -30,7 +30,8 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Project rules
-- Single-page catalog with no database: orders are sent only as a pre-filled WhatsApp message (wa.me link). Why: the business takes orders by WhatsApp.
+- Orders go to WhatsApp (wa.me) and are also saved as 'pending' in the `orders` table via the public `submitWebOrder` server fn (validated, service-role insert); admins manage status in /chocoadmin Pedidos. Why: the business takes orders by WhatsApp but tracks them in a calendar.
+- WhatsApp number and hero highlights live in the single-row `site_settings` table (`src/lib/settings.ts`), with `src/data/brand.ts` as fallback. Why: editable from the admin Configuración tab.
 - Products live in the Lovable Cloud `products` table, edited at the private `/chocoadmin` page; `src/data/products.ts` is only a fallback shown while loading. Brand info is in `src/data/brand.ts`. Why: the owner edits products without code.
 - Admin access: public sign-up is off; exactly one `super_admin` (unique index on `user_roles`) creates/deletes `admin` accounts via `src/lib/admin.functions.ts` (service-role, after a role check). Login accepts username (`profiles.username`) or email; username→email is resolved server-side so emails are never exposed. Why: owner wanted one super admin account that manages the rest.
 - Order rules (totals, message format, min delivery date, phone validation) live in `src/lib/order.ts` with zod and are covered by `src/lib/order.test.ts`. Why: one tested source of truth for the order.
