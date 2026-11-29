@@ -4,7 +4,9 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { Product } from "@/data/products";
-import { formatCOP, type Topping, unitPrice } from "@/lib/order";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { formatCOP, MAX_PHRASE, type Topping, unitPrice } from "@/lib/order";
 import { cn } from "@/lib/utils";
 
 type Props = {
@@ -12,23 +14,27 @@ type Props = {
   toppings: Topping[];
   open: boolean;
   onOpenChange: (o: boolean) => void;
-  onAdd: (topping: Topping | undefined) => void;
+  onAdd: (topping: Topping | undefined, phrase: string | undefined) => void;
 };
 
 const NONE = "__none";
 
 export function ToppingDialog({ product, toppings, open, onOpenChange, onAdd }: Props) {
   const [choice, setChoice] = useState<string>("");
+  const [phrase, setPhrase] = useState("");
+  const hasToppings = toppings.length > 0;
   const picked = toppings.find((t) => t.id === choice);
-  const ready = choice !== "";
+  const ready = !hasToppings || choice !== "";
+  const reset = () => { setChoice(""); setPhrase(""); };
 
   return (
-    <Dialog open={open} onOpenChange={(o) => { onOpenChange(o); if (!o) setChoice(""); }}>
+    <Dialog open={open} onOpenChange={(o) => { onOpenChange(o); if (!o) reset(); }}>
       <DialogContent className="max-w-sm rounded-3xl">
         <DialogHeader>
-          <DialogTitle className="font-display text-chocolate">Toppings</DialogTitle>
-          <DialogDescription>Elige el relleno para {product.name}.</DialogDescription>
+          <DialogTitle className="font-display text-chocolate">{hasToppings ? "Toppings" : "Personaliza tu detalle"}</DialogTitle>
+          <DialogDescription>{hasToppings ? `Elige el relleno para ${product.name}.` : product.name}</DialogDescription>
         </DialogHeader>
+        {hasToppings && (
         <div role="radiogroup" aria-label="Rellenos" className="grid gap-2">
           {[{ id: NONE, name: "Sin relleno", price: 0 }, ...toppings].map((t) => {
             const active = choice === t.id;
@@ -55,11 +61,19 @@ export function ToppingDialog({ product, toppings, open, onOpenChange, onAdd }: 
             );
           })}
         </div>
+        )}
+        {product.phraseEnabled && (
+          <div className="space-y-1.5">
+            <Label htmlFor="phrase" className="font-display text-chocolate">Frase en chocolate <span className="font-sans text-xs font-normal text-muted-foreground">(opcional)</span></Label>
+            <Input id="phrase" maxLength={MAX_PHRASE} placeholder="Ej: Te amo mamá" value={phrase} onChange={(e) => setPhrase(e.target.value.slice(0, MAX_PHRASE))} className="h-11 rounded-2xl" />
+            <p className="text-right text-xs text-muted-foreground">{phrase.length}/{MAX_PHRASE}</p>
+          </div>
+        )}
         <Button
           variant="festive"
           className="h-12 w-full"
           disabled={!ready}
-          onClick={() => { onAdd(picked); onOpenChange(false); setChoice(""); }}
+          onClick={() => { onAdd(picked, phrase.trim() || undefined); onOpenChange(false); reset(); }}
         >
           Agregar al pedido · {formatCOP(unitPrice(product, picked))}
         </Button>

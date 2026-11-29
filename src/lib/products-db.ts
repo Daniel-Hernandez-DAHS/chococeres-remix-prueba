@@ -17,6 +17,7 @@ export type DbProduct = {
   active: boolean;
   sort_order: number;
   topping_ids: string[];
+  phrase_enabled: boolean;
 };
 
 export function toProduct(p: DbProduct): Product {
@@ -24,6 +25,7 @@ export function toProduct(p: DbProduct): Product {
   const product: Product = { id: p.id, name: p.name, description: p.description, price: p.price, image: images[0] ?? null, images };
   if (p.tag) product.tag = p.tag;
   if (p.topping_ids?.length) product.toppingIds = p.topping_ids;
+  if (p.phrase_enabled) product.phraseEnabled = true;
   return product;
 }
 

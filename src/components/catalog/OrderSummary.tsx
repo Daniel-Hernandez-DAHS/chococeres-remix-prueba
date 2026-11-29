@@ -31,6 +31,7 @@ export function OrderSummary({ lines, total, onRemove }: Props) {
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold text-chocolate">{l.product.name}</p>
                 {l.topping && <p className="truncate text-xs font-semibold text-primary">+ {l.topping.name}</p>}
+                {l.phrase && <p className="truncate text-xs italic text-muted-foreground">Frase: “{l.phrase}”</p>}
                 <p className="text-xs text-muted-foreground">
                   {l.quantity} x {formatCOP(unitPrice(l.product, l.topping))}
                 </p>

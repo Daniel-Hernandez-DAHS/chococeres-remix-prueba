@@ -12,6 +12,8 @@ export type Product = {
   tag?: string;
   /** Rellenos habilitados para este producto */
   toppingIds?: string[];
+  /** El cliente puede escribir una frase en chocolate */
+  phraseEnabled?: boolean;
 };
 
 /**

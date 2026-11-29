@@ -50,6 +50,13 @@
       "when": 1795824730275,
       "tag": "0006_toppings_panels_branding",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1795911064246,
+      "tag": "0007_phrase_payment_instagram",
+      "breakpoints": true
     }
   ]
 }

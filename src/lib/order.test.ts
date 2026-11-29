@@ -8,7 +8,6 @@ import {
   cartTotal,
   createOrderSchema,
   formatCOP,
-  formatTime12,
 } from "@/lib/order";
 
 const catalog: Product[] = [
@@ -24,8 +23,6 @@ const validInput = {
   address: "Calle 10 # 5-20",
   references: "Casa blanca, portón café",
   date: new Date(2026, 11, 24),
-  time: "15:00",
-  filling: "",
   giftNote: "",
 };
 
@@ -39,10 +36,6 @@ describe("pedido", () => {
     expect(cartTotal(lines)).toBe(145000);
   });
 
-  it("muestra la hora en formato 3:00 p.m.", () => {
-    expect(formatTime12("15:00")).toBe("3:00 p.m.");
-  });
-
   it("arma el mensaje de WhatsApp con el formato pedido", () => {
     const details = createOrderSchema(now).parse(validInput);
     const lines = cartLines({ bombones: 2, ancheta: 1 }, catalog);
@@ -53,7 +46,7 @@ describe("pedido", () => {
         "Teléfono: 3001234567",
         "Dirección: Calle 10 # 5-20",
         "Referencias: Casa blanca, portón café",
-        "Entrega: 24/12/2026 3:00 p.m.",
+        "Entrega: 24/12/2026",
         "Pedido:",
         "- 2 x Caja de bombones ($30.000)",
         "- 1 x Ancheta ($85.000)",
@@ -78,20 +71,15 @@ describe("pedido", () => {
     expect(result.success).toBe(false);
   });
 
-  it("incluye el relleno o color elegido en el mensaje", () => {
-    const details = createOrderSchema(now).parse({ ...validInput, filling: "Oreo" });
-    const lines = cartLines({ bombones: 2, ancheta: 1 }, catalog);
-    expect(buildOrderMessage(details, lines)).toContain("Relleno o color: Oreo");
-  });
-
-  it("el relleno es opcional", () => {
-    const result = createOrderSchema(now).safeParse({ ...validInput, filling: "" });
-    expect(result.success).toBe(true);
-  });
-
-  it("el nombre es opcional", () => {
+  it("el nombre es obligatorio", () => {
     const result = createOrderSchema(now).safeParse({ ...validInput, name: "" });
-    expect(result.success).toBe(true);
+    expect(result.success).toBe(false);
+  });
+
+  it("incluye la frase en chocolate en el mensaje", () => {
+    const lines = cartLines({ bombones: 1 }, catalog).map((l) => ({ ...l, phrase: "Te amo" }));
+    const details = createOrderSchema(now).parse(validInput);
+    expect(buildOrderMessage(details, lines)).toContain('- 1 x Caja de bombones ($30.000) · Frase: "Te amo"');
   });
 });
 

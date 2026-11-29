@@ -84,7 +84,7 @@ function CatalogView({ catalog }: { catalog: Catalog }) {
                   quantity={qtyOf(p.id)}
                   toppings={toppingsFor(allToppings, p.toppingIds)}
                   onChange={(q) => setLineQty(p, undefined, q)}
-                  onAddWithTopping={(t) => addToCart(p, t)}
+                  onAddWithTopping={(t, phrase) => addToCart(p, t, phrase)}
                 />
               ))}
             </div>

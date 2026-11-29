@@ -8,7 +8,10 @@ export type Cart = Record<string, number>;
 
 export type Topping = { id: string; name: string; price: number };
 
-export type CartLine = { key: string; product: Product; topping?: Topping; quantity: number; subtotal: number };
+export type CartLine = { key: string; product: Product; topping?: Topping; phrase?: string; quantity: number; subtotal: number };
+
+/** Máximo de letras para la frase en chocolate. */
+export const MAX_PHRASE = 30;
 
 /** Precio de una unidad: producto + relleno elegido. */
 export function unitPrice(product: Product, topping?: Topping): number {
@@ -43,23 +46,6 @@ export function minDeliveryDate(now: Date = new Date()): Date {
   return startOfDay(addDays(now, MIN_DAYS_AHEAD));
 }
 
-/** Rellenos disponibles para los chocolates */
-export const FILLINGS = ["Maní", "Oreo", "Quipitos", "Caramelo salado"] as const;
-
-/** Horarios de entrega disponibles, cada 30 minutos de 8:00 a.m. a 6:00 p.m. */
-export const TIME_SLOTS: string[] = Array.from({ length: 21 }, (_, i) => {
-  const minutes = 8 * 60 + i * 30;
-  return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
-});
-
-/** "15:00" -> "3:00 p.m." */
-export function formatTime12(time: string): string {
-  const [h = 0, m = 0] = time.split(":").map(Number);
-  const suffix = h >= 12 ? "p.m." : "a.m.";
-  const hour = h % 12 === 0 ? 12 : h % 12;
-  return `${hour}:${String(m).padStart(2, "0")} ${suffix}`;
-}
-
 export function normalizePhone(raw: string): string {
   let digits = raw.replace(/\D/g, "");
   if (digits.length === 12 && digits.startsWith("57")) digits = digits.slice(2);
@@ -69,7 +55,7 @@ export function normalizePhone(raw: string): string {
 export function createOrderSchema(now: Date = new Date()) {
   const minDate = minDeliveryDate(now);
   return z.object({
-    name: z.string().trim().max(60, "Máximo 60 caracteres"),
+    name: z.string().trim().min(2, "Escribe tu nombre").max(60, "Máximo 60 caracteres"),
     phone: z
       .string()
       .trim()
@@ -89,11 +75,6 @@ export function createOrderSchema(now: Date = new Date()) {
     date: z
       .date({ required_error: "Elige la fecha de entrega", invalid_type_error: "Elige la fecha de entrega" })
       .refine((d) => startOfDay(d) >= minDate, `Pide con al menos ${MIN_DAYS_AHEAD} día de anticipación`),
-    time: z
-      .string()
-      .min(1, "Elige la hora aproximada")
-      .refine((t) => TIME_SLOTS.includes(t), "Elige una hora de la lista"),
-    filling: z.string().trim().max(60, "Máximo 60 caracteres"),
     giftNote: z.string().trim().max(200, "Máximo 200 caracteres"),
   });
 }
@@ -107,19 +88,18 @@ export function buildOrderMessage(
 ): string {
   const rows = [
     title,
-    details.name ? `Nombre: ${details.name}` : null,
+    `Nombre: ${details.name}`,
     `Teléfono: ${details.phone}`,
     `Dirección: ${details.address}`,
     `Referencias: ${details.references}`,
-    `Entrega: ${format(details.date, "dd/MM/yyyy")} ${formatTime12(details.time)}`,
-    details.filling ? `Relleno o color: ${details.filling}` : null,
+    `Entrega: ${format(details.date, "dd/MM/yyyy")}`,
     details.giftNote ? `Nota para la tarjeta: ${details.giftNote}` : null,
     "Pedido:",
-    ...lines.map((l) =>
-      l.topping
-        ? `- ${l.quantity} x ${l.product.name} + ${l.topping.name} (${formatCOP(unitPrice(l.product, l.topping))})`
-        : `- ${l.quantity} x ${l.product.name} (${formatCOP(l.product.price)})`,
-    ),
+    ...lines.map((l) => {
+      const name = l.topping ? `${l.product.name} + ${l.topping.name}` : l.product.name;
+      const phrase = l.phrase ? ` · Frase: "${l.phrase}"` : "";
+      return `- ${l.quantity} x ${name} (${formatCOP(unitPrice(l.product, l.topping))})${phrase}`;
+    }),
     `Total: ${formatCOP(cartTotal(lines))}`,
   ];
   return rows.filter((r): r is string => r !== null).join("\n");

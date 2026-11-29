@@ -117,6 +117,7 @@ export type Database = {
           image_url: string | null
           images: string[]
           name: string
+          phrase_enabled: boolean
           price: number
           sort_order: number
           tag: string | null
@@ -132,6 +133,7 @@ export type Database = {
           image_url?: string | null
           images?: string[]
           name: string
+          phrase_enabled?: boolean
           price?: number
           sort_order?: number
           tag?: string | null
@@ -147,6 +149,7 @@ export type Database = {
           image_url?: string | null
           images?: string[]
           name?: string
+          phrase_enabled?: boolean
           price?: number
           sort_order?: number
           tag?: string | null
@@ -175,39 +178,48 @@ export type Database = {
       }
       site_settings: {
         Row: {
+          bank_accounts: string
           hero_badge: string
           hero_title: string
           highlight_1: string
           highlight_2: string
           id: number
+          instagram_handle: string
           location: string
           logo_url: string | null
+          payment_message: string
           slogan: string
           updated_at: string
           whatsapp_display: string
           whatsapp_number: string
         }
         Insert: {
+          bank_accounts?: string
           hero_badge?: string
           hero_title?: string
           highlight_1?: string
           highlight_2?: string
           id?: number
+          instagram_handle?: string
           location?: string
           logo_url?: string | null
+          payment_message?: string
           slogan?: string
           updated_at?: string
           whatsapp_display?: string
           whatsapp_number?: string
         }
         Update: {
+          bank_accounts?: string
           hero_badge?: string
           hero_title?: string
           highlight_1?: string
           highlight_2?: string
           id?: number
+          instagram_handle?: string
           location?: string
           logo_url?: string | null
+          payment_message?: string
           slogan?: string
           updated_at?: string
           whatsapp_display?: string

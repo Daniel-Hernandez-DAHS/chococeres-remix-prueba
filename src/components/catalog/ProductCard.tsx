@@ -16,12 +16,12 @@ type Props = {
   /** Toppings enabled for this product; when there are any, "Agregar" asks for one. */
   toppings: Topping[];
   onChange: (qty: number) => void;
-  onAddWithTopping: (topping: Topping | undefined) => void;
+  onAddWithTopping: (topping: Topping | undefined, phrase: string | undefined) => void;
 };
 
 export function ProductCard({ product, quantity, toppings, onChange, onAddWithTopping }: Props) {
   const [open, setOpen] = useState(false);
-  const hasToppings = toppings.length > 0;
+  const hasToppings = toppings.length > 0 || !!product.phraseEnabled;
   return (
     <article
       className={cn(
