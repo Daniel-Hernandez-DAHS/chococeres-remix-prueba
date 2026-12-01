@@ -12,9 +12,6 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SlugRouteImport } from './routes/$slug'
 import { Route as ChocoadminRouteImport } from './routes/chocoadmin'
-import { Route as CumpleanosRouteImport } from './routes/cumpleanos'
-import { Route as MadresRouteImport } from './routes/madres'
-import { Route as NavidadRouteImport } from './routes/navidad'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 
 const IndexRoute = IndexRouteImport.update({
@@ -32,21 +29,6 @@ const ChocoadminRoute = ChocoadminRouteImport.update({
   path: '/chocoadmin',
   getParentRoute: () => rootRouteImport,
 } as any)
-const CumpleanosRoute = CumpleanosRouteImport.update({
-  id: '/cumpleanos',
-  path: '/cumpleanos',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const MadresRoute = MadresRouteImport.update({
-  id: '/madres',
-  path: '/madres',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const NavidadRoute = NavidadRouteImport.update({
-  id: '/navidad',
-  path: '/navidad',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
@@ -57,18 +39,12 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/$slug': typeof SlugRoute
   '/chocoadmin': typeof ChocoadminRoute
-  '/cumpleanos': typeof CumpleanosRoute
-  '/madres': typeof MadresRoute
-  '/navidad': typeof NavidadRoute
   '/reset-password': typeof ResetPasswordRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/$slug': typeof SlugRoute
   '/chocoadmin': typeof ChocoadminRoute
-  '/cumpleanos': typeof CumpleanosRoute
-  '/madres': typeof MadresRoute
-  '/navidad': typeof NavidadRoute
   '/reset-password': typeof ResetPasswordRoute
 }
 export interface FileRoutesById {
@@ -76,48 +52,20 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/$slug': typeof SlugRoute
   '/chocoadmin': typeof ChocoadminRoute
-  '/cumpleanos': typeof CumpleanosRoute
-  '/madres': typeof MadresRoute
-  '/navidad': typeof NavidadRoute
   '/reset-password': typeof ResetPasswordRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths:
-    | '/'
-    | '/$slug'
-    | '/chocoadmin'
-    | '/cumpleanos'
-    | '/madres'
-    | '/navidad'
-    | '/reset-password'
+  fullPaths: '/' | '/$slug' | '/chocoadmin' | '/reset-password'
   fileRoutesByTo: FileRoutesByTo
-  to:
-    | '/'
-    | '/$slug'
-    | '/chocoadmin'
-    | '/cumpleanos'
-    | '/madres'
-    | '/navidad'
-    | '/reset-password'
-  id:
-    | '__root__'
-    | '/'
-    | '/$slug'
-    | '/chocoadmin'
-    | '/cumpleanos'
-    | '/madres'
-    | '/navidad'
-    | '/reset-password'
+  to: '/' | '/$slug' | '/chocoadmin' | '/reset-password'
+  id: '__root__' | '/' | '/$slug' | '/chocoadmin' | '/reset-password'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   SlugRoute: typeof SlugRoute
   ChocoadminRoute: typeof ChocoadminRoute
-  CumpleanosRoute: typeof CumpleanosRoute
-  MadresRoute: typeof MadresRoute
-  NavidadRoute: typeof NavidadRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
 }
 
@@ -144,27 +92,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ChocoadminRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/cumpleanos': {
-      id: '/cumpleanos'
-      path: '/cumpleanos'
-      fullPath: '/cumpleanos'
-      preLoaderRoute: typeof CumpleanosRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/madres': {
-      id: '/madres'
-      path: '/madres'
-      fullPath: '/madres'
-      preLoaderRoute: typeof MadresRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/navidad': {
-      id: '/navidad'
-      path: '/navidad'
-      fullPath: '/navidad'
-      preLoaderRoute: typeof NavidadRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/reset-password': {
       id: '/reset-password'
       path: '/reset-password'
@@ -179,9 +106,6 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   SlugRoute: SlugRoute,
   ChocoadminRoute: ChocoadminRoute,
-  CumpleanosRoute: CumpleanosRoute,
-  MadresRoute: MadresRoute,
-  NavidadRoute: NavidadRoute,
   ResetPasswordRoute: ResetPasswordRoute,
 }
 export const routeTree = rootRouteImport

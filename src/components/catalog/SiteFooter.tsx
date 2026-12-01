@@ -2,7 +2,7 @@ import { Instagram, MapPin, MessageCircle } from "lucide-react";
 
 import { brand } from "@/data/brand";
 
-import { useSiteSettings } from "@/lib/settings";
+import { instagramUrl, useSiteSettings } from "@/lib/settings";
 
 import { StarIcon } from "./Stars";
 
@@ -20,12 +20,12 @@ export function SiteFooter() {
         <p className="max-w-sm text-sm opacity-80">{brand.tagline}</p>
         <div className="flex flex-wrap justify-center gap-3 text-sm">
           <a
-            href={brand.instagramUrl}
+            href={instagramUrl(settings.instagram_handle)}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 font-display text-base font-semibold text-primary-foreground shadow-lg transition-transform hover:scale-105"
           >
-            <Instagram className="size-5" /> {brand.instagramHandle}
+            <Instagram className="size-5" /> @{settings.instagram_handle.replace(/^@/, "")}
           </a>
           <a
             href={`https://wa.me/${settings.whatsapp_number}`}

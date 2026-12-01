@@ -21,3 +21,12 @@ describe("cuentas de administración", () => {
     expect(newAdminSchema.safeParse({ username: "ventas", email: "v@chococeres.co", password: "12345678" }).success).toBe(true);
   });
 });
+
+describe("enlace de restablecimiento", () => {
+  it("solo envía enlaces al sitio oficial o a sus vistas previas", async () => {
+    const { safeOrigin } = await import("./admin-rules");
+    expect(safeOrigin("https://chococeres.lovable.app")).toBe("https://chococeres.lovable.app");
+    expect(safeOrigin("https://evil.example.com")).toBe("https://chococeres.lovable.app");
+    expect(safeOrigin("https://id-preview--2f9b9671-2664-43b7-83a2-adc2571e43d2.lovable.app")).toBe("https://id-preview--2f9b9671-2664-43b7-83a2-adc2571e43d2.lovable.app");
+  });
+});

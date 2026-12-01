@@ -20,17 +20,13 @@ import { Calendar } from "@/components/ui/calendar";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import {
   buildOrderMessage,
   buildWhatsAppUrl,
   type CartLine,
   createOrderSchema,
-  formatTime12,
   minDeliveryDate,
-  TIME_SLOTS,
-  unitPrice,
 } from "@/lib/order";
 import type { WebOrder } from "@/lib/orders";
 import { submitWebOrder } from "@/lib/orders.functions";
@@ -43,8 +39,6 @@ type FormState = {
   address: string;
   references: string;
   date: Date | undefined;
-  time: string;
-  filling: string;
   giftNote: string;
 };
 
@@ -56,8 +50,6 @@ const initial: FormState = {
   address: "",
   references: "",
   date: undefined,
-  time: "",
-  filling: "",
   giftNote: "",
 };
 
@@ -133,9 +125,14 @@ export function OrderForm({ lines, orderTitle }: { lines: CartLine[]; orderTitle
     const d = result.data;
     setPendingOrder({
       name: d.name, phone: d.phone, address: d.address, references: d.references,
-      date: format(d.date, "yyyy-MM-dd"), time: d.time, filling: d.filling, giftNote: d.giftNote,
-      title: orderTitle ?? "Pedido Navideño Chococeres",
-      items: lines.map((l) => ({ name: l.topping ? `${l.product.name} + ${l.topping.name}` : l.product.name, quantity: l.quantity, price: unitPrice(l.product, l.topping) })),
+      date: format(d.date, "yyyy-MM-dd"), giftNote: d.giftNote,
+      title: orderTitle ?? "Pedido Chococeres",
+      items: lines.map((l) => {
+        const item: WebOrder["items"][number] = { productId: l.product.id, quantity: l.quantity };
+        if (l.topping) item.toppingId = l.topping.id;
+        if (l.phrase) item.phrase = l.phrase;
+        return item;
+      }),
     });
     setPendingMessage(buildOrderMessage(d, lines, orderTitle));
   };
@@ -155,7 +152,7 @@ export function OrderForm({ lines, orderTitle }: { lines: CartLine[]; orderTitle
     <form onSubmit={handleSubmit} noValidate className="space-y-4 rounded-3xl border border-border bg-card p-5 shadow-card">
       <h2 className="text-xl font-semibold text-chocolate">Datos de entrega</h2>
 
-      <Field id="field-name" label="Nombre" hint="opcional" error={errors.name}>
+      <Field id="field-name" label="Nombre" error={errors.name}>
         <Input
           id="field-name"
           autoComplete="name"
@@ -163,6 +160,7 @@ export function OrderForm({ lines, orderTitle }: { lines: CartLine[]; orderTitle
           maxLength={60}
           value={form.name}
           onChange={(e) => set("name", e.target.value)}
+          aria-invalid={!!errors.name}
           className={inputClass}
         />
       </Field>
@@ -208,7 +206,6 @@ export function OrderForm({ lines, orderTitle }: { lines: CartLine[]; orderTitle
         />
       </Field>
 
-      <div className="grid grid-cols-2 gap-3">
         <Field id="field-date" label="Fecha" error={errors.date}>
           <Popover open={dateOpen} onOpenChange={setDateOpen}>
             <PopoverTrigger asChild>
@@ -244,27 +241,12 @@ export function OrderForm({ lines, orderTitle }: { lines: CartLine[]; orderTitle
           </Popover>
         </Field>
 
-        <Field id="field-time" label="Hora aprox." error={errors.time}>
-          <Select value={form.time} onValueChange={(v) => set("time", v)}>
-            <SelectTrigger id="field-time" aria-invalid={!!errors.time} className={cn(inputClass, "w-full")}>
-              <SelectValue placeholder="Elegir" />
-            </SelectTrigger>
-            <SelectContent className="max-h-72">
-              {TIME_SLOTS.map((t) => (
-                <SelectItem key={t} value={t}>
-                  {formatTime12(t)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </Field>
-      </div>
       <p className="-mt-2 text-xs text-muted-foreground">Recibimos pedidos con al menos 1 día de anticipación.</p>
 
       <Field id="field-giftNote" label="Nota para la tarjeta de regalo" hint="opcional" error={errors.giftNote}>
         <Textarea
           id="field-giftNote"
-          placeholder="Ej: ¡Feliz Navidad, mamá! Te quiero mucho. (También puedes escribir aquí la frase para tu chocolate)"
+          placeholder="Ej: ¡Feliz cumpleaños, mamá! Te quiero mucho."
           maxLength={200}
           rows={2}
           value={form.giftNote}
@@ -286,9 +268,13 @@ export function OrderForm({ lines, orderTitle }: { lines: CartLine[]; orderTitle
         <AlertDialogHeader>
           <AlertDialogTitle className="font-display text-chocolate">¡Casi listo tu pedido!</AlertDialogTitle>
           <AlertDialogDescription className="text-base">
-            Para hacer la <strong>reserva de tu pedido</strong> debes pagar el <strong>50%</strong> del total y
-            enviarnos el <strong>comprobante por WhatsApp</strong>.
+            {settings.payment_message}
           </AlertDialogDescription>
+          {settings.bank_accounts.trim() && (
+            <div className="whitespace-pre-line rounded-2xl bg-secondary px-4 py-3 text-left text-sm font-semibold text-chocolate">
+              {settings.bank_accounts}
+            </div>
+          )}
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogAction

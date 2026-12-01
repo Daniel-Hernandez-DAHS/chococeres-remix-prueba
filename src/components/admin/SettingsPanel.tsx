@@ -39,6 +39,7 @@ export function SettingsPanel() {
       if (digits.length === 10) digits = `57${digits}`;
       if (!/^57\d{10}$/.test(digits)) throw new Error("Escribe un celular de 10 dígitos");
       if (!f.highlight_1.trim() || !f.highlight_2.trim() || !f.location.trim()) throw new Error("Completa los tres mensajes");
+      if (!f.payment_message.trim()) throw new Error("Escribe el mensaje del anticipo");
       if (!f.hero_badge.trim() || !f.hero_title.trim()) throw new Error("Completa la insignia y el título de la portada");
       if (f.slogan.trim().length > MAX_SLOGAN) throw new Error(`El slogan admite máximo ${MAX_SLOGAN} caracteres`);
       let logo_url = f.logo_url;
@@ -61,16 +62,21 @@ export function SettingsPanel() {
         slogan: f.slogan.trim(),
         hero_badge: f.hero_badge.trim().slice(0, 60),
         hero_title: f.hero_title.trim().slice(0, 120),
+        instagram_handle: f.instagram_handle.trim().replace(/^@/, "").replace(/[^A-Za-z0-9._]/g, "").slice(0, 30) || "chococeres",
+        payment_message: f.payment_message.trim().slice(0, 400),
+        bank_accounts: f.bank_accounts.trim().slice(0, 600),
         updated_at: new Date().toISOString(),
       };
       const { error } = await supabase.from("site_settings").update(row).eq("id", 1);
       if (error) throw new Error("No se pudo guardar");
+      const old = data?.logo_url?.match(/\/object\/sign\/product-images\/([^?]+)/)?.[1];
+      if (old && data?.logo_url !== logo_url) await supabase.storage.from("product-images").remove([decodeURIComponent(old)]).catch(() => undefined);
     },
     onSuccess: () => { toast.success("Configuración guardada"); setLogoFile(null); qc.invalidateQueries({ queryKey: ["site-settings"] }); },
     onError: (e: Error) => toast.error(e.message),
   });
 
-  const field = (key: "whatsapp_number" | "highlight_1" | "highlight_2" | "location" | "hero_badge" | "hero_title", label: string, hint?: string, max?: number) => (
+  const field = (key: "whatsapp_number" | "instagram_handle" | "highlight_1" | "highlight_2" | "location" | "hero_badge" | "hero_title", label: string, hint?: string, max?: number) => (
     <div className="space-y-1.5">
       <Label htmlFor={`set-${key}`}>{label}</Label>
       <Input id={`set-${key}`} value={form[key]} maxLength={max} onChange={(e) => setForm({ ...form, [key]: e.target.value })} />
@@ -122,6 +128,19 @@ export function SettingsPanel() {
         <section className="space-y-3">
           <h2 className="font-display text-lg font-semibold text-chocolate">WhatsApp</h2>
           {field("whatsapp_number", "Número de WhatsApp", "Recibe los pedidos y es el botón de contacto del pie de página. Ej. 300 359 8288")}
+          {field("instagram_handle", "Usuario de Instagram", "Sin @. Ej. chococeres", 30)}
+        </section>
+        <section className="space-y-3">
+          <h2 className="font-display text-lg font-semibold text-chocolate">Mensaje de anticipo y datos bancarios</h2>
+          <div className="space-y-1.5">
+            <Label htmlFor="set-payment">Mensaje al enviar el pedido</Label>
+            <Textarea id="set-payment" rows={3} maxLength={400} value={form.payment_message} onChange={(e) => setForm({ ...form, payment_message: e.target.value })} />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="set-banks">Cuentas para transferir</Label>
+            <Textarea id="set-banks" rows={4} maxLength={600} placeholder={"Nequi: 300 000 0000\nBancolombia ahorros: 000-000000-00\nA nombre de: ..."} value={form.bank_accounts} onChange={(e) => setForm({ ...form, bank_accounts: e.target.value })} />
+            <p className="text-xs text-muted-foreground">Una cuenta por línea. Se muestran al cliente junto al mensaje.</p>
+          </div>
         </section>
         <section className="space-y-3">
           <h2 className="font-display text-lg font-semibold text-chocolate">Mensajes destacados de la portada</h2>

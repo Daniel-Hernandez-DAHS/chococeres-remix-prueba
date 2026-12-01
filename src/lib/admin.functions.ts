@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { newAdminSchema, SUPER_ADMIN_USERNAME } from "@/lib/admin-rules";
+import { newAdminSchema, safeOrigin, SUPER_ADMIN_USERNAME } from "@/lib/admin-rules";
 import { publicAuthClient, resolveLoginEmail } from "@/lib/admin.server";
 
 /** Sign in with username or email. Returns session tokens for the browser to store. */
@@ -23,7 +23,7 @@ export const requestPasswordReset = createServerFn({ method: "POST" })
     const email = await resolveLoginEmail(data.login);
     if (email) {
       const { error } = await publicAuthClient().auth.resetPasswordForEmail(email, {
-        redirectTo: `${new URL(data.origin).origin}/reset-password`,
+        redirectTo: `${safeOrigin(data.origin)}/reset-password`,
       });
       if (error) console.error("password reset failed", error.message);
     }

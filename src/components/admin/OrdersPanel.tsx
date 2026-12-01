@@ -11,9 +11,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Search } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
-import { formatCOP, formatTime12, normalizePhone, TIME_SLOTS } from "@/lib/order";
+import { formatCOP, normalizePhone } from "@/lib/order";
 import { type DbOrder, itemsTotal, type OrderItem, type OrderStatus, STATUS_LABELS } from "@/lib/orders";
 import { adminProductsQuery } from "@/lib/products-db";
 import { cn } from "@/lib/utils";
@@ -27,6 +28,19 @@ export function OrdersPanel() {
   const [selected, setSelected] = useState(() => new Date());
   const [filter, setFilter] = useState<"all" | OrderStatus>("all");
   const [creating, setCreating] = useState(false);
+  const [search, setSearch] = useState("");
+  const term = search.trim().replace(/[%,()]/g, "");
+  const { data: found = [] } = useQuery({
+    queryKey: ["orders", "search", term],
+    enabled: term.length >= 2,
+    queryFn: async (): Promise<DbOrder[]> => {
+      const digits = term.replace(/\D/g, "");
+      const or = digits.length >= 3 ? `customer_name.ilike.%${term}%,phone.ilike.%${digits}%` : `customer_name.ilike.%${term}%`;
+      const { data, error } = await supabase.from("orders").select("*").or(or).order("delivery_date", { ascending: false }).limit(50);
+      if (error) throw error;
+      return data as unknown as DbOrder[];
+    },
+  });
 
   const gridStart = startOfWeek(startOfMonth(month), { weekStartsOn: 1 });
   const gridEnd = endOfWeek(endOfMonth(month), { weekStartsOn: 1 });
@@ -35,7 +49,7 @@ export function OrdersPanel() {
     queryFn: async (): Promise<DbOrder[]> => {
       const { data, error } = await supabase.from("orders").select("*")
         .gte("delivery_date", ymd(gridStart)).lte("delivery_date", ymd(gridEnd))
-        .order("delivery_time").order("created_at");
+        .order("created_at");
       if (error) throw error;
       return data as unknown as DbOrder[];
     },
@@ -60,7 +74,9 @@ export function OrdersPanel() {
 
   const inMonth = orders.filter((o) => isSameMonth(parseISO(o.delivery_date), month));
   const dayOrders = orders.filter((o) => o.delivery_date === ymd(selected));
-  const shown = filter === "all" ? dayOrders : dayOrders.filter((o) => o.status === filter);
+  const searching = term.length >= 2;
+  const base = searching ? found : dayOrders;
+  const shown = filter === "all" ? base : base.filter((o) => o.status === filter);
 
   if (creating) {
     return <ManualOrderForm initialDate={selected} onClose={() => setCreating(false)} />;
@@ -116,16 +132,20 @@ export function OrdersPanel() {
         </h3>
         <Button onClick={() => setCreating(true)}><Plus /> Pedido manual</Button>
       </div>
+      <div className="relative">
+        <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+        <Input aria-label="Filtrar por nombre o teléfono" placeholder="Filtrar por nombre o teléfono (todas las fechas)" value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9" />
+      </div>
       <div className="flex flex-wrap gap-2">
         {(["all", "pending", "confirmed", "delivered"] as const).map((f) => (
           <Button key={f} size="sm" variant={filter === f ? "default" : "outline"} onClick={() => setFilter(f)}>
-            {f === "all" ? `Todas (${dayOrders.length})` : STATUS_LABELS[f]}
+            {f === "all" ? `Todas (${base.length})` : STATUS_LABELS[f]}
           </Button>
         ))}
       </div>
 
       {shown.length === 0 ? (
-        <p className="rounded-3xl border border-dashed p-8 text-center text-sm text-muted-foreground">No hay pedidos para este día.</p>
+        <p className="rounded-3xl border border-dashed p-8 text-center text-sm text-muted-foreground">{searching ? "No hay pedidos con ese nombre o teléfono." : "No hay pedidos para este día."}</p>
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
           {shown.map((o) => (
@@ -162,7 +182,7 @@ function OrderCard({ order: o, onStatus, onDelete }: { order: DbOrder; onStatus:
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="text-xs text-muted-foreground">
-            {o.source === "manual" ? "Pedido manual" : "Tienda web"} · {o.delivery_time ? formatTime12(o.delivery_time) : "Sin hora"}
+            {o.source === "manual" ? "Pedido manual" : "Tienda web"} · Entrega {format(parseISO(o.delivery_date), "d MMM yyyy", { locale: es })}
           </p>
           <h4 className={cn("truncate font-display text-lg font-semibold", delivered ? "text-stone-500" : "text-chocolate")}>
             {o.customer_name || "Sin nombre"}
@@ -176,7 +196,7 @@ function OrderCard({ order: o, onStatus, onDelete }: { order: DbOrder; onStatus:
         rel="noopener noreferrer"
         className="inline-flex w-fit items-center gap-2 rounded-full bg-whatsapp px-3 py-1.5 text-sm font-semibold text-white"
       >
-        <MessageCircle className="size-4" /> {o.phone}
+        <MessageCircle className="size-4" /> Chatear · {o.phone}
       </a>
       <ul className="text-sm">
         {o.items.map((i, idx) => <li key={idx}>{i.quantity} x {i.name} <span className="text-muted-foreground">({formatCOP(i.price)})</span></li>)}
@@ -215,7 +235,7 @@ function OrderCard({ order: o, onStatus, onDelete }: { order: DbOrder; onStatus:
 function ManualOrderForm({ initialDate, onClose }: { initialDate: Date; onClose: () => void }) {
   const qc = useQueryClient();
   const { data: products = [] } = useQuery(adminProductsQuery);
-  const [f, setF] = useState({ name: "", phone: "", date: ymd(initialDate), time: "", address: "", references: "", giftNote: "", notes: "", paid: "pending" });
+  const [f, setF] = useState({ name: "", phone: "", date: ymd(initialDate), address: "", references: "", giftNote: "", notes: "" });
   const [items, setItems] = useState<OrderItem[]>([]);
   const [pick, setPick] = useState("");
   const total = useMemo(() => itemsTotal(items), [items]);
@@ -236,11 +256,11 @@ function ManualOrderForm({ initialDate, onClose }: { initialDate: Date; onClose:
       if (!/^\d{10}$/.test(phone)) throw new Error("Escribe un teléfono de 10 dígitos");
       if (!f.date) throw new Error("Elige la fecha de entrega");
       if (items.length === 0) throw new Error("Agrega al menos un producto");
-      const notes = [`Pago: ${f.paid === "paid" ? "Pagado" : "Pendiente"}`, f.notes.trim()].filter(Boolean).join(" · ");
+      const notes = f.notes.trim();
       const { error } = await supabase.from("orders").insert({
         source: "manual", status: "pending", customer_name: f.name.trim().slice(0, 60), phone,
         address: f.address.trim().slice(0, 150), references_note: f.references.trim().slice(0, 200),
-        delivery_date: f.date, delivery_time: f.time, items, total, gift_note: f.giftNote.trim().slice(0, 200),
+        delivery_date: f.date, items, total, gift_note: f.giftNote.trim().slice(0, 200),
         notes: notes.slice(0, 300), title: "Pedido manual",
       });
       if (error) throw new Error("No se pudo guardar el pedido");
@@ -271,18 +291,7 @@ function ManualOrderForm({ initialDate, onClose }: { initialDate: Date; onClose:
 
       <section className="space-y-3 rounded-3xl border bg-card p-4 shadow-card">
         <h3 className="font-display font-semibold text-chocolate">Entrega</h3>
-        <div className="grid grid-cols-2 gap-3">
-          {input("date", "Fecha", { type: "date" })}
-          <div className="space-y-1.5">
-            <Label htmlFor="mo-time">Hora aprox.</Label>
-            <Select value={f.time} onValueChange={(v) => setF({ ...f, time: v })}>
-              <SelectTrigger id="mo-time" className="w-full"><SelectValue placeholder="Elegir" /></SelectTrigger>
-              <SelectContent className="max-h-72">
-                {TIME_SLOTS.map((t) => <SelectItem key={t} value={t}>{formatTime12(t)}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
+        {input("date", "Fecha", { type: "date" })}
         {input("address", "Dirección", { maxLength: 150 })}
         {input("references", "Referencias", { maxLength: 200 })}
       </section>
@@ -318,14 +327,6 @@ function ManualOrderForm({ initialDate, onClose }: { initialDate: Date; onClose:
           <Label htmlFor="mo-notes">Comentarios (uso interno)</Label>
           <Textarea id="mo-notes" rows={2} maxLength={250} value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} />
           <p className="text-xs text-muted-foreground">No lo ve el cliente.</p>
-        </div>
-        <div className="space-y-1.5">
-          <Label>Estado de pago</Label>
-          <div className="flex gap-2">
-            {[["paid", "Pagado"], ["pending", "Pendiente"]].map(([v, l]) => (
-              <Button key={v} type="button" size="sm" variant={f.paid === v ? "default" : "outline"} onClick={() => setF({ ...f, paid: v! })}>{l}</Button>
-            ))}
-          </div>
         </div>
       </section>
 

@@ -18,6 +18,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { OrdersPanel } from "@/components/admin/OrdersPanel";
 import { PanelsDialog } from "@/components/admin/PanelsDialog";
 import { SettingsPanel } from "@/components/admin/SettingsPanel";
+import { ChatsPanel } from "@/components/admin/ChatsPanel";
 import { catalogsQuery } from "@/lib/catalogs-db";
 import { toppingsQuery } from "@/lib/toppings";
 import { supabase } from "@/integrations/supabase/client";
@@ -253,13 +254,26 @@ type Draft = {
   toppingIds: string[];
   active: boolean;
   images: string[];
+  originalImages: string[];
   files: File[];
+  phraseEnabled: boolean;
 };
 
-const emptyDraft: Draft = { name: "", description: "", price: "", tag: "", catalogs: ["general"], toppingIds: [], active: true, images: [], files: [] };
+/** Storage path inside the product-images bucket for a signed photo link. */
+function storagePath(url: string): string | null {
+  const m = url.match(/\/object\/(?:sign|public)\/product-images\/([^?]+)/);
+  return m?.[1] ? decodeURIComponent(m[1]) : null;
+}
+
+async function removeStoredPhotos(urls: string[]) {
+  const paths = urls.map(storagePath).filter((x): x is string => !!x);
+  if (paths.length) await supabase.storage.from("product-images").remove(paths);
+}
+
+const emptyDraft: Draft = { name: "", description: "", price: "", tag: "", catalogs: ["general"], toppingIds: [], active: true, images: [], originalImages: [], files: [], phraseEnabled: false };
 
 function ProductsPanel({ email, onSignOut, isSuperAdmin }: { email: string; onSignOut: () => void; isSuperAdmin: boolean }) {
-  const [tab, setTab] = useState<"productos" | "pedidos" | "configuracion" | "cuentas">("pedidos");
+  const [tab, setTab] = useState<"productos" | "pedidos" | "chats" | "configuracion" | "cuentas">("pedidos");
   const qc = useQueryClient();
   const { data: products = [], isLoading } = useQuery(adminProductsQuery);
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -285,6 +299,7 @@ function ProductsPanel({ email, onSignOut, isSuperAdmin }: { email: string; onSi
     mutationFn: async (p: DbProduct) => {
       const { error } = await supabase.from("products").delete().eq("id", p.id);
       if (error) throw error;
+      await removeStoredPhotos(p.images?.length ? p.images : p.image_url ? [p.image_url] : []).catch(() => undefined);
     },
     onSuccess: () => { toast.success("Producto eliminado"); refresh(); },
     onError: () => toast.error("No se pudo eliminar"),
@@ -315,6 +330,7 @@ function ProductsPanel({ email, onSignOut, isSuperAdmin }: { email: string; onSi
         tag: d.tag.trim() || null,
         catalogs: d.catalogs,
         topping_ids: d.toppingIds,
+        phrase_enabled: d.phraseEnabled,
         active: d.active,
         image_url,
         images,
@@ -323,6 +339,7 @@ function ProductsPanel({ email, onSignOut, isSuperAdmin }: { email: string; onSi
         ? await supabase.from("products").update(row).eq("id", d.id)
         : await supabase.from("products").insert({ ...row, id, sort_order: products.length + 1 });
       if (res.error) throw new Error("No se pudo guardar");
+      await removeStoredPhotos(d.originalImages.filter((u) => !images.includes(u))).catch(() => undefined);
     },
     onSuccess: () => { toast.success("Guardado"); setDraft(null); refresh(); },
     onError: (e: Error) => toast.error(e.message),
@@ -348,19 +365,19 @@ function ProductsPanel({ email, onSignOut, isSuperAdmin }: { email: string; onSi
       <main className="mx-auto max-w-5xl px-5 py-6">
         {(
           <div className="mb-6 inline-flex flex-wrap rounded-full bg-secondary p-1">
-            {(isSuperAdmin ? (["pedidos", "productos", "configuracion", "cuentas"] as const) : (["pedidos", "productos", "configuracion"] as const)).map((t) => (
+            {(isSuperAdmin ? (["pedidos", "chats", "productos", "configuracion", "cuentas"] as const) : (["pedidos", "chats", "productos", "configuracion"] as const)).map((t) => (
               <button
                 key={t}
                 type="button"
                 onClick={() => setTab(t)}
                 className={`rounded-full px-4 py-1.5 text-sm font-semibold ${tab === t ? "bg-card text-chocolate shadow-card" : "text-muted-foreground"}`}
               >
-                {{ productos: "Productos", pedidos: "Pedidos", configuracion: "Configuración", cuentas: "Cuentas" }[t]}
+                {{ productos: "Productos", pedidos: "Pedidos", chats: "Chats", configuracion: "Configuración", cuentas: "Cuentas" }[t]}
               </button>
             ))}
           </div>
         )}
-        {tab === "cuentas" && isSuperAdmin ? <AccountsPanel /> : tab === "pedidos" ? <OrdersPanel /> : tab === "configuracion" ? <SettingsPanel /> : (<>
+        {tab === "cuentas" && isSuperAdmin ? <AccountsPanel /> : tab === "pedidos" ? <OrdersPanel /> : tab === "chats" ? <ChatsPanel /> : tab === "configuracion" ? <SettingsPanel /> : (<>
         <div className="mb-5 flex flex-wrap items-center gap-2">
           {[{ slug: "todos", menuLabel: "Todos" }, ...catalogs].map((c) => (
             <Button key={c.slug} size="sm" variant={filter === c.slug ? "default" : "outline"} onClick={() => setFilter(c.slug)}>
@@ -394,7 +411,7 @@ function ProductsPanel({ email, onSignOut, isSuperAdmin }: { email: string; onSi
                   {p.active ? "Visible" : "Oculto"}
                 </label>
                 <Button size="icon" variant="outline" aria-label="Editar" onClick={() =>
-                  setDraft({ id: p.id, name: p.name, description: p.description, price: String(p.price), tag: p.tag ?? "", catalogs: p.catalogs, toppingIds: p.topping_ids ?? [], active: p.active, images: p.images?.length ? p.images : p.image_url ? [p.image_url] : [], files: [] })
+                  setDraft({ id: p.id, name: p.name, description: p.description, price: String(p.price), tag: p.tag ?? "", catalogs: p.catalogs, toppingIds: p.topping_ids ?? [], active: p.active, images: p.images?.length ? p.images : p.image_url ? [p.image_url] : [], originalImages: p.images?.length ? p.images : p.image_url ? [p.image_url] : [], files: [], phraseEnabled: p.phrase_enabled })
                 }>
                   <Pencil />
                 </Button>
@@ -469,6 +486,10 @@ function ProductsPanel({ email, onSignOut, isSuperAdmin }: { email: string; onSi
                   </>
                 )}
               </fieldset>
+              <label className="flex items-center gap-2 text-sm">
+                <Checkbox checked={draft.phraseEnabled} onCheckedChange={(v) => setDraft({ ...draft, phraseEnabled: v === true })} />
+                Permitir frase personalizada en chocolate (hasta 30 letras)
+              </label>
               <label className="flex items-center gap-2 text-sm">
                 <Switch checked={draft.active} onCheckedChange={(v) => setDraft({ ...draft, active: v })} /> Visible en la tienda
               </label>

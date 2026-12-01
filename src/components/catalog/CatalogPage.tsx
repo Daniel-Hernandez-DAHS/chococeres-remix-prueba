@@ -8,7 +8,7 @@ import { OrderSummary } from "@/components/catalog/OrderSummary";
 import { ProductCard } from "@/components/catalog/ProductCard";
 import { SiteFooter } from "@/components/catalog/SiteFooter";
 import { StarIcon } from "@/components/catalog/Stars";
-import { type Catalog, getCatalog } from "@/data/catalogs";
+import { type Catalog, catalogs, getCatalog } from "@/data/catalogs";
 import { useStoreCatalog } from "@/lib/catalogs-db";
 import { toppingsFor, useToppings } from "@/lib/toppings";
 import { catalogProductsQuery, fallbackFor } from "@/lib/products-db";
@@ -16,7 +16,8 @@ import { addToCart, removeFromCart, setLineQty, useCart } from "@/hooks/use-cart
 import { cartCount, cartTotal } from "@/lib/order";
 
 export function catalogHead(slug: string) {
-  const catalog = getCatalog(slug);
+  const known = catalogs.find((c) => c.slug === slug);
+  const catalog = known ?? { ...getCatalog("general"), seoTitle: "Catálogo Chococeres", seoDescription: "Detalles con sabor a chocolate. Haz tu pedido por WhatsApp. El Santuario - Antioquia." };
   return {
     meta: [
       { title: catalog.seoTitle },
