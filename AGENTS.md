@@ -38,5 +38,6 @@ use the editor.
 - `/` is the general catalog; every other catalog (Navidad, cumpleaños, madres, admin-created panels) is served by `src/routes/$slug.tsx` via the shared `CatalogPage`. Why: one dynamic route instead of duplicated static files.
 - Store orders send only product/topping ids; `submitWebOrder` reprices them from the DB with `priceWebItems` (`src/lib/orders.ts`, tested). Why: totals can't be manipulated from the browser.
 - Password reset redirects go through `safeOrigin` in `src/lib/admin-rules.ts`. Why: reset links only point to the official site or this project's previews.
-- Installable app is manifest-only (`public/manifest.webmanifest`), no service worker. Why: home-screen install without stale-cache risk.
+- Installable apps are manifest-only, no service worker: store `public/manifest.webmanifest` (linked from `catalogHead`) and admin `public/manifest-admin.webmanifest` (linked from /chocoadmin, scope /chocoadmin). Why: two separately installable apps without stale-cache risk.
+- Favicon and app icons come from `/api/public/app-icon/$kind` (store|admin), which serves the uploaded logo or its `-admin.png` twin (logo + "A" badge, made by `LogoCropDialog`) and falls back to static icons in public/. Why: icons follow the logo edited in Configuración.
 - Password recovery errors are classified in `src/lib/password-errors.ts`; show character requirements from Auth's rejection without changing the hosted policy. Why: password validation failures must not be mistaken for expired recovery links.

@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as SlugRouteImport } from './routes/$slug'
 import { Route as ChocoadminRouteImport } from './routes/chocoadmin'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as ApiPublicAppIconKindRouteImport } from './routes/api/public/app-icon.$kind'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -34,18 +35,25 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
   path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicAppIconKindRoute = ApiPublicAppIconKindRouteImport.update({
+  id: '/api/public/app-icon/$kind',
+  path: '/api/public/app-icon/$kind',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/$slug': typeof SlugRoute
   '/chocoadmin': typeof ChocoadminRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/api/public/app-icon/$kind': typeof ApiPublicAppIconKindRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/$slug': typeof SlugRoute
   '/chocoadmin': typeof ChocoadminRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/api/public/app-icon/$kind': typeof ApiPublicAppIconKindRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -53,13 +61,30 @@ export interface FileRoutesById {
   '/$slug': typeof SlugRoute
   '/chocoadmin': typeof ChocoadminRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/api/public/app-icon/$kind': typeof ApiPublicAppIconKindRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/$slug' | '/chocoadmin' | '/reset-password'
+  fullPaths:
+    | '/'
+    | '/$slug'
+    | '/chocoadmin'
+    | '/reset-password'
+    | '/api/public/app-icon/$kind'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/$slug' | '/chocoadmin' | '/reset-password'
-  id: '__root__' | '/' | '/$slug' | '/chocoadmin' | '/reset-password'
+  to:
+    | '/'
+    | '/$slug'
+    | '/chocoadmin'
+    | '/reset-password'
+    | '/api/public/app-icon/$kind'
+  id:
+    | '__root__'
+    | '/'
+    | '/$slug'
+    | '/chocoadmin'
+    | '/reset-password'
+    | '/api/public/app-icon/$kind'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -67,6 +92,7 @@ export interface RootRouteChildren {
   SlugRoute: typeof SlugRoute
   ChocoadminRoute: typeof ChocoadminRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  ApiPublicAppIconKindRoute: typeof ApiPublicAppIconKindRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -99,6 +125,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/app-icon/$kind': {
+      id: '/api/public/app-icon/$kind'
+      path: '/api/public/app-icon/$kind'
+      fullPath: '/api/public/app-icon/$kind'
+      preLoaderRoute: typeof ApiPublicAppIconKindRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -107,6 +140,7 @@ const rootRouteChildren: RootRouteChildren = {
   SlugRoute: SlugRoute,
   ChocoadminRoute: ChocoadminRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  ApiPublicAppIconKindRoute: ApiPublicAppIconKindRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

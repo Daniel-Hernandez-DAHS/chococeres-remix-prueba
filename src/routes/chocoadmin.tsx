@@ -38,6 +38,12 @@ export const Route = createFileRoute("/chocoadmin")({
       { property: "og:description", content: "Panel privado de Chococeres." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
+      { name: "apple-mobile-web-app-title", content: "Chocoadmin" },
+    ],
+    links: [
+      { rel: "manifest", href: "/manifest-admin.webmanifest" },
+      { rel: "icon", href: "/api/public/app-icon/admin", type: "image/png" },
+      { rel: "apple-touch-icon", href: "/api/public/app-icon/admin" },
     ],
   }),
   component: AdminPage,

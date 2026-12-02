@@ -10,6 +10,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { defaultSettings, settingsQuery, type SiteSettings } from "@/lib/settings";
 
+import { adminIconPath, logoPathFromUrl } from "@/lib/logo-paths";
+
+import { LogoCropDialog } from "./LogoCropDialog";
 import { ToppingsManager } from "./ToppingsManager";
 
 export const MAX_SLOGAN = 250;
@@ -25,6 +28,8 @@ export function SettingsPanel() {
   const [form, setForm] = useState<SiteSettings>(defaultSettings);
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
+  const [adminIcon, setAdminIcon] = useState<File | null>(null);
+  const [rawLogo, setRawLogo] = useState<File | null>(null);
   useEffect(() => { if (data) setForm(data); }, [data]);
   useEffect(() => {
     if (!logoFile) { setLogoPreview(null); return; }
@@ -44,10 +49,10 @@ export function SettingsPanel() {
       if (f.slogan.trim().length > MAX_SLOGAN) throw new Error(`El slogan admite máximo ${MAX_SLOGAN} caracteres`);
       let logo_url = f.logo_url;
       if (logoFile) {
-        const ext = logoFile.name.split(".").pop() ?? "png";
-        const path = `branding/logo-${Date.now()}.${ext}`;
-        const up = await supabase.storage.from("product-images").upload(path, logoFile, { contentType: logoFile.type });
+        const path = `branding/logo-${Date.now()}.png`;
+        const up = await supabase.storage.from("product-images").upload(path, logoFile, { contentType: "image/png" });
         if (up.error) throw new Error("No se pudo subir el logo");
+        if (adminIcon) await supabase.storage.from("product-images").upload(adminIconPath(path), adminIcon, { contentType: "image/png" });
         const signed = await supabase.storage.from("product-images").createSignedUrl(path, 60 * 60 * 24 * 365 * 10);
         if (signed.error) throw new Error("No se pudo guardar el logo");
         logo_url = signed.data.signedUrl;
@@ -69,10 +74,10 @@ export function SettingsPanel() {
       };
       const { error } = await supabase.from("site_settings").update(row).eq("id", 1);
       if (error) throw new Error("No se pudo guardar");
-      const old = data?.logo_url?.match(/\/object\/sign\/product-images\/([^?]+)/)?.[1];
-      if (old && data?.logo_url !== logo_url) await supabase.storage.from("product-images").remove([decodeURIComponent(old)]).catch(() => undefined);
+      const old = logoPathFromUrl(data?.logo_url ?? null);
+      if (old && data?.logo_url !== logo_url) await supabase.storage.from("product-images").remove([old, adminIconPath(old)]).catch(() => undefined);
     },
-    onSuccess: () => { toast.success("Configuración guardada"); setLogoFile(null); qc.invalidateQueries({ queryKey: ["site-settings"] }); },
+    onSuccess: () => { toast.success("Configuración guardada"); setLogoFile(null); setAdminIcon(null); qc.invalidateQueries({ queryKey: ["site-settings"] }); },
     onError: (e: Error) => toast.error(e.message),
   });
 
@@ -102,7 +107,7 @@ export function SettingsPanel() {
               <Button type="button" variant="outline" asChild>
                 <label className="cursor-pointer">
                   <ImagePlus /> {shownLogo ? "Cambiar logo" : "Subir logo"}
-                  <input type="file" accept="image/*" className="sr-only" onChange={(e) => { setLogoFile(e.target.files?.[0] ?? null); e.target.value = ""; }} />
+                  <input type="file" accept="image/*" className="sr-only" onChange={(e) => { setRawLogo(e.target.files?.[0] ?? null); e.target.value = ""; }} />
                 </label>
               </Button>
               {shownLogo && (
@@ -110,7 +115,7 @@ export function SettingsPanel() {
                   <Trash2 /> Quitar logo
                 </Button>
               )}
-              <p className="text-xs text-muted-foreground">Solo 1 imagen. Se ve en la portada y en el panel.</p>
+              <p className="text-xs text-muted-foreground">Solo 1 imagen cuadrada. Se ve en la portada, en la pestaña del navegador y en el ícono de las apps.</p>
             </div>
           </div>
           <div className="space-y-1.5">
@@ -151,6 +156,11 @@ export function SettingsPanel() {
         <Button type="submit" disabled={save.isPending}>{save.isPending ? "Guardando..." : "Guardar cambios"}</Button>
       </form>
       <ToppingsManager />
+      <LogoCropDialog
+        file={rawLogo}
+        onCancel={() => setRawLogo(null)}
+        onDone={(logo, admin) => { setLogoFile(logo); setAdminIcon(admin); setRawLogo(null); }}
+      />
     </div>
   );
 }

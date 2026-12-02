@@ -29,6 +29,10 @@ export function catalogHead(slug: string) {
       { name: "twitter:title", content: catalog.seoTitle },
       { name: "twitter:description", content: catalog.seoDescription },
     ],
+    links: [
+      { rel: "manifest", href: "/manifest.webmanifest" },
+      { rel: "apple-touch-icon", href: "/api/public/app-icon/store" },
+    ],
   };
 }
 
