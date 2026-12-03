@@ -8,6 +8,8 @@ import { OrderSummary } from "@/components/catalog/OrderSummary";
 import { ProductCard } from "@/components/catalog/ProductCard";
 import { SiteFooter } from "@/components/catalog/SiteFooter";
 import { StarIcon } from "@/components/catalog/Stars";
+import { InstallPrompt } from "@/components/catalog/InstallPrompt";
+import { useSiteSettings } from "@/lib/settings";
 import { type Catalog, catalogs, getCatalog } from "@/data/catalogs";
 import { useStoreCatalog } from "@/lib/catalogs-db";
 import { toppingsFor, useToppings } from "@/lib/toppings";
@@ -68,9 +70,13 @@ function CatalogView({ catalog }: { catalog: Catalog }) {
   const { lines, qtyOf } = useCart(products);
   const total = cartTotal(lines);
   const count = cartCount(lines);
+  const { background_url } = useSiteSettings();
 
   return (
-    <div className={count > 0 ? "pb-24 lg:pb-0" : undefined}>
+    <div
+      className={`${count > 0 ? "pb-24 lg:pb-0" : ""} ${background_url ? "bg-cover bg-center bg-fixed" : ""}`}
+      style={background_url ? { backgroundImage: `url(${background_url})` } : undefined}
+    >
       <Hero catalog={catalog} />
 
       <main>
@@ -114,6 +120,7 @@ function CatalogView({ catalog }: { catalog: Catalog }) {
 
       <SiteFooter />
       <MobileCartBar lines={lines} total={total} count={count} />
+      <InstallPrompt raised={count > 0} />
     </div>
   );
 }

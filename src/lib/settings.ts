@@ -16,6 +16,7 @@ export type SiteSettings = {
   instagram_handle: string;
   payment_message: string;
   bank_accounts: string;
+  background_url: string | null;
 };
 
 export const defaultSettings: SiteSettings = {
@@ -31,6 +32,7 @@ export const defaultSettings: SiteSettings = {
   instagram_handle: "chococeres",
   payment_message: "Para hacer la reserva de tu pedido debes pagar el 50% del total y enviarnos el comprobante por WhatsApp.",
   bank_accounts: "",
+  background_url: null,
 };
 
 export const instagramUrl = (handle: string) => `https://www.instagram.com/${handle.replace(/^@/, "")}/`;
@@ -40,7 +42,7 @@ export const settingsQuery = queryOptions({
   queryFn: async (): Promise<SiteSettings> => {
     const { data, error } = await supabase
       .from("site_settings")
-      .select("whatsapp_number, whatsapp_display, highlight_1, highlight_2, location, logo_url, slogan, hero_badge, hero_title, instagram_handle, payment_message, bank_accounts")
+      .select("whatsapp_number, whatsapp_display, highlight_1, highlight_2, location, logo_url, slogan, hero_badge, hero_title, instagram_handle, payment_message, bank_accounts, background_url")
       .eq("id", 1)
       .maybeSingle();
     if (error) throw error;

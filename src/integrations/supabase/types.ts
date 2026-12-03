@@ -26,6 +26,7 @@ export type Database = {
           slug: string
           sort_order: number
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           badge?: string
@@ -60,7 +61,7 @@ export type Database = {
           filling: string
           gift_note: string
           id: string
-          items: Json
+          items: NonNullable<Json>
           notes: string
           phone: string
           references_note: string
@@ -69,6 +70,7 @@ export type Database = {
           title: string
           total: number
         }
+        ComputedFields: never
         Insert: {
           address?: string
           created_at?: string
@@ -78,7 +80,7 @@ export type Database = {
           filling?: string
           gift_note?: string
           id?: string
-          items?: Json
+          items?: NonNullable<Json>
           notes?: string
           phone: string
           references_note?: string
@@ -96,7 +98,7 @@ export type Database = {
           filling?: string
           gift_note?: string
           id?: string
-          items?: Json
+          items?: NonNullable<Json>
           notes?: string
           phone?: string
           references_note?: string
@@ -124,6 +126,7 @@ export type Database = {
           topping_ids: string[]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           catalogs?: string[]
@@ -164,6 +167,7 @@ export type Database = {
           id: string
           username: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id: string
@@ -178,6 +182,7 @@ export type Database = {
       }
       site_settings: {
         Row: {
+          background_url: string | null
           bank_accounts: string
           hero_badge: string
           hero_title: string
@@ -193,7 +198,9 @@ export type Database = {
           whatsapp_display: string
           whatsapp_number: string
         }
+        ComputedFields: never
         Insert: {
+          background_url?: string | null
           bank_accounts?: string
           hero_badge?: string
           hero_title?: string
@@ -210,6 +217,7 @@ export type Database = {
           whatsapp_number?: string
         }
         Update: {
+          background_url?: string | null
           bank_accounts?: string
           hero_badge?: string
           hero_title?: string
@@ -236,6 +244,7 @@ export type Database = {
           price: number
           sort_order: number
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           created_at?: string
@@ -260,6 +269,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -277,7 +287,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      admin_exists: { Args: never; Returns: boolean }
+      admin_exists: { Args: Record<PropertyKey, never>; Returns: boolean }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -285,7 +295,7 @@ export type Database = {
         }
         Returns: boolean
       }
-      super_admin_exists: { Args: never; Returns: boolean }
+      super_admin_exists: { Args: Record<PropertyKey, never>; Returns: boolean }
     }
     Enums: {
       app_role: "admin" | "super_admin"
