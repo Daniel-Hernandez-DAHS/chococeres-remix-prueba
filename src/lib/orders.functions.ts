@@ -9,7 +9,7 @@ export const submitWebOrder = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const ids = [...new Set(data.items.map((i) => i.productId))];
     const [prod, top] = await Promise.all([
-      supabaseAdmin.from("products").select("id, name, price, active, topping_ids, phrase_enabled").in("id", ids),
+      supabaseAdmin.from("products").select("id, name, price, active, topping_ids, phrase_enabled, phrase_max_length").in("id", ids),
       supabaseAdmin.from("toppings").select("id, name, price, active"),
     ]);
     if (prod.error || top.error) {

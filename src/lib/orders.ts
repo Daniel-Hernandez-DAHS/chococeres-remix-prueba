@@ -42,7 +42,7 @@ export const webOrderSchema = z.object({
 });
 export type WebOrder = z.infer<typeof webOrderSchema>;
 
-type PriceProduct = { id: string; name: string; price: number; active: boolean; topping_ids: string[]; phrase_enabled: boolean };
+type PriceProduct = { id: string; name: string; price: number; active: boolean; topping_ids: string[]; phrase_enabled: boolean; phrase_max_length: number };
 type PriceTopping = { id: string; name: string; price: number; active: boolean };
 
 /** Prices each item from the official product and topping lists; unknown or disabled choices are rejected. */
@@ -58,7 +58,11 @@ export function priceWebItems(items: WebItem[], products: PriceProduct[], toppin
       name += ` + ${t.name}`;
       price += t.price;
     }
-    if (i.phrase && p.phrase_enabled) name += ` · Frase: "${i.phrase}"`;
+    if (i.phrase) {
+      if (!p.phrase_enabled) throw new Error("Frase no disponible");
+      if (i.phrase.length > p.phrase_max_length) throw new Error("La frase supera el límite del producto");
+      name += ` · Frase: "${i.phrase}"`;
+    }
     return { name: name.slice(0, 120), quantity: i.quantity, price };
   });
 }

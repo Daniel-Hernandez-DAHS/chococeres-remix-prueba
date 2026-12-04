@@ -8,7 +8,7 @@ import { OrderSummary } from "@/components/catalog/OrderSummary";
 import { ProductCard } from "@/components/catalog/ProductCard";
 import { SiteFooter } from "@/components/catalog/SiteFooter";
 import { StarIcon } from "@/components/catalog/Stars";
-import { InstallPrompt } from "@/components/catalog/InstallPrompt";
+import { InstallPrompt, InstallProvider } from "@/components/catalog/InstallPrompt";
 import { useSiteSettings } from "@/lib/settings";
 import { type Catalog, catalogs, getCatalog } from "@/data/catalogs";
 import { useStoreCatalog } from "@/lib/catalogs-db";
@@ -73,6 +73,7 @@ function CatalogView({ catalog }: { catalog: Catalog }) {
   const { background_url } = useSiteSettings();
 
   return (
+    <InstallProvider>
     <div
       className={`${count > 0 ? "pb-24 lg:pb-0" : ""} ${background_url ? "bg-cover bg-center bg-fixed" : ""}`}
       style={background_url ? { backgroundImage: `url(${background_url})` } : undefined}
@@ -122,5 +123,6 @@ function CatalogView({ catalog }: { catalog: Catalog }) {
       <MobileCartBar lines={lines} total={total} count={count} />
       <InstallPrompt raised={count > 0} />
     </div>
+    </InstallProvider>
   );
 }

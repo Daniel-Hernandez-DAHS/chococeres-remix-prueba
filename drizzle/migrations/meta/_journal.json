@@ -64,6 +64,13 @@
       "when": 1796257004932,
       "tag": "0008_site_background",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796342607334,
+      "tag": "0009_product_phrase_max_length",
+      "breakpoints": true
     }
   ]
 }

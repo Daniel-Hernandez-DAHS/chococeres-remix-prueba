@@ -1,13 +1,15 @@
-import { Instagram, MapPin, MessageCircle } from "lucide-react";
+import { Download, Instagram, MapPin, MessageCircle } from "lucide-react";
 
 import { brand } from "@/data/brand";
 
 import { instagramUrl, useSiteSettings } from "@/lib/settings";
+import { useInstallPrompt } from "./InstallPrompt";
 
 import { StarIcon } from "./Stars";
 
 export function SiteFooter() {
   const settings = useSiteSettings();
+  const { installed, requestInstall } = useInstallPrompt();
   return (
     <footer className="relative overflow-hidden bg-chocolate text-chocolate-foreground">
       <div className="mx-auto flex max-w-6xl flex-col items-center gap-4 px-5 py-12 text-center">
@@ -32,10 +34,19 @@ export function SiteFooter() {
             target="_blank"
             rel="noopener noreferrer"
             aria-label={`Escríbenos por WhatsApp al ${settings.whatsapp_display}`}
-            className="inline-flex items-center gap-2 rounded-full bg-chocolate-foreground/10 px-4 py-2 font-semibold transition-colors hover:bg-chocolate-foreground/20"
+            className="inline-flex items-center gap-2 rounded-full bg-whatsapp px-5 py-2.5 font-display text-base font-semibold text-whatsapp-foreground shadow-lg transition-transform hover:scale-105"
           >
-            <MessageCircle className="size-4" />
+            <MessageCircle className="size-5" /> WhatsApp
           </a>
+          {!installed && (
+            <button
+              type="button"
+              onClick={() => void requestInstall()}
+              className="inline-flex items-center gap-2 rounded-full bg-caramel px-5 py-2.5 font-display text-base font-semibold text-caramel-foreground shadow-lg transition-transform hover:scale-105"
+            >
+              <Download className="size-5" /> ¡Antójate aquí!
+            </button>
+          )}
         </div>
         <p className="inline-flex items-center gap-1 text-xs opacity-70">
           <MapPin className="size-3.5" /> {settings.location}

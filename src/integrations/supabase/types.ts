@@ -120,6 +120,7 @@ export type Database = {
           images: string[]
           name: string
           phrase_enabled: boolean
+          phrase_max_length: number
           price: number
           sort_order: number
           tag: string | null
@@ -137,6 +138,7 @@ export type Database = {
           images?: string[]
           name: string
           phrase_enabled?: boolean
+          phrase_max_length?: number
           price?: number
           sort_order?: number
           tag?: string | null
@@ -153,6 +155,7 @@ export type Database = {
           images?: string[]
           name?: string
           phrase_enabled?: boolean
+          phrase_max_length?: number
           price?: number
           sort_order?: number
           tag?: string | null

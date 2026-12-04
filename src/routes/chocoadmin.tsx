@@ -263,6 +263,7 @@ type Draft = {
   originalImages: string[];
   files: File[];
   phraseEnabled: boolean;
+  phraseMaxLength: number;
 };
 
 /** Storage path inside the product-images bucket for a signed photo link. */
@@ -276,7 +277,7 @@ async function removeStoredPhotos(urls: string[]) {
   if (paths.length) await supabase.storage.from("product-images").remove(paths);
 }
 
-const emptyDraft: Draft = { name: "", description: "", price: "", tag: "", catalogs: ["general"], toppingIds: [], active: true, images: [], originalImages: [], files: [], phraseEnabled: false };
+const emptyDraft: Draft = { name: "", description: "", price: "", tag: "", catalogs: ["general"], toppingIds: [], active: true, images: [], originalImages: [], files: [], phraseEnabled: false, phraseMaxLength: 30 };
 
 function ProductsPanel({ email, onSignOut, isSuperAdmin }: { email: string; onSignOut: () => void; isSuperAdmin: boolean }) {
   const [tab, setTab] = useState<"productos" | "pedidos" | "chats" | "configuracion" | "cuentas">("pedidos");
@@ -317,6 +318,7 @@ function ProductsPanel({ email, onSignOut, isSuperAdmin }: { email: string; onSi
       if (!d.name.trim()) throw new Error("Escribe el nombre");
       if (!price) throw new Error("Escribe el precio");
       if (d.catalogs.length === 0) throw new Error("Elige al menos un catálogo");
+      if (!Number.isInteger(d.phraseMaxLength) || d.phraseMaxLength < 1 || d.phraseMaxLength > 30) throw new Error("La frase debe permitir entre 1 y 30 caracteres");
       const id = d.id ?? `${slugify(d.name)}-${Date.now().toString(36)}`;
       const images = [...d.images];
       for (const [i, file] of d.files.entries()) {
@@ -337,6 +339,7 @@ function ProductsPanel({ email, onSignOut, isSuperAdmin }: { email: string; onSi
         catalogs: d.catalogs,
         topping_ids: d.toppingIds,
         phrase_enabled: d.phraseEnabled,
+        phrase_max_length: d.phraseMaxLength,
         active: d.active,
         image_url,
         images,
@@ -417,7 +420,7 @@ function ProductsPanel({ email, onSignOut, isSuperAdmin }: { email: string; onSi
                   {p.active ? "Visible" : "Oculto"}
                 </label>
                 <Button size="icon" variant="outline" aria-label="Editar" onClick={() =>
-                  setDraft({ id: p.id, name: p.name, description: p.description, price: String(p.price), tag: p.tag ?? "", catalogs: p.catalogs, toppingIds: p.topping_ids ?? [], active: p.active, images: p.images?.length ? p.images : p.image_url ? [p.image_url] : [], originalImages: p.images?.length ? p.images : p.image_url ? [p.image_url] : [], files: [], phraseEnabled: p.phrase_enabled })
+                  setDraft({ id: p.id, name: p.name, description: p.description, price: String(p.price), tag: p.tag ?? "", catalogs: p.catalogs, toppingIds: p.topping_ids ?? [], active: p.active, images: p.images?.length ? p.images : p.image_url ? [p.image_url] : [], originalImages: p.images?.length ? p.images : p.image_url ? [p.image_url] : [], files: [], phraseEnabled: p.phrase_enabled, phraseMaxLength: p.phrase_max_length })
                 }>
                   <Pencil />
                 </Button>
@@ -494,8 +497,23 @@ function ProductsPanel({ email, onSignOut, isSuperAdmin }: { email: string; onSi
               </fieldset>
               <label className="flex items-center gap-2 text-sm">
                 <Checkbox checked={draft.phraseEnabled} onCheckedChange={(v) => setDraft({ ...draft, phraseEnabled: v === true })} />
-                Permitir frase personalizada en chocolate (hasta 30 letras)
+                Permitir frase personalizada en chocolate
               </label>
+              {draft.phraseEnabled && (
+                <div className="ml-6 space-y-1.5">
+                  <Label htmlFor="p-phrase-max">Máximo de caracteres (1 a 30)</Label>
+                  <Input
+                    id="p-phrase-max"
+                    type="number"
+                    min={1}
+                    max={30}
+                    step={1}
+                    required
+                    value={draft.phraseMaxLength}
+                    onChange={(e) => setDraft({ ...draft, phraseMaxLength: e.target.value === "" ? 0 : Number(e.target.value) })}
+                  />
+                </div>
+              )}
               <label className="flex items-center gap-2 text-sm">
                 <Switch checked={draft.active} onCheckedChange={(v) => setDraft({ ...draft, active: v })} /> Visible en la tienda
               </label>

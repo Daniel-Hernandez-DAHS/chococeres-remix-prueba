@@ -23,6 +23,7 @@ export function ToppingDialog({ product, toppings, open, onOpenChange, onAdd }: 
   const [choice, setChoice] = useState<string>("");
   const [phrase, setPhrase] = useState("");
   const hasToppings = toppings.length > 0;
+  const phraseMaxLength = product.phraseMaxLength ?? MAX_PHRASE;
   const picked = toppings.find((t) => t.id === choice);
   const ready = !hasToppings || choice !== "";
   const reset = () => { setChoice(""); setPhrase(""); };
@@ -65,8 +66,8 @@ export function ToppingDialog({ product, toppings, open, onOpenChange, onAdd }: 
         {product.phraseEnabled && (
           <div className="space-y-1.5">
             <Label htmlFor="phrase" className="font-display text-chocolate">Frase en chocolate <span className="font-sans text-xs font-normal text-muted-foreground">(opcional)</span></Label>
-            <Input id="phrase" maxLength={MAX_PHRASE} placeholder="Ej: Te amo mamá" value={phrase} onChange={(e) => setPhrase(e.target.value.slice(0, MAX_PHRASE))} className="h-11 rounded-2xl" />
-            <p className="text-right text-xs text-muted-foreground">{phrase.length}/{MAX_PHRASE}</p>
+            <Input id="phrase" maxLength={phraseMaxLength} placeholder="Ej: Te amo mamá" value={phrase} onChange={(e) => setPhrase(e.target.value.slice(0, phraseMaxLength))} className="h-11 rounded-2xl" />
+            <p className="text-right text-xs text-muted-foreground">{phrase.length}/{phraseMaxLength}</p>
           </div>
         )}
         <Button

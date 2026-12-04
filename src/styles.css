@@ -77,8 +77,8 @@
   --caramel-foreground: oklch(0.99 0.008 80);
   --cream: oklch(0.975 0.016 82);
   --kraft: oklch(0.86 0.045 72);
-  --whatsapp: oklch(0.52 0.18 25);
-  --whatsapp-foreground: oklch(0.99 0.008 80);
+  --whatsapp: #25d366;
+  --whatsapp-foreground: oklch(0.25 0.05 155);
 
   --background: var(--cream);
   --foreground: oklch(0.3 0.045 45);

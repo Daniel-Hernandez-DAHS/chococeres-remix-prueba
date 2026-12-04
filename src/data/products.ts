@@ -14,6 +14,8 @@ export type Product = {
   toppingIds?: string[];
   /** El cliente puede escribir una frase en chocolate */
   phraseEnabled?: boolean;
+  /** Límite de letras configurado para la frase de este producto (1 a 30). */
+  phraseMaxLength?: number;
 };
 
 /**

@@ -18,6 +18,7 @@ export type DbProduct = {
   sort_order: number;
   topping_ids: string[];
   phrase_enabled: boolean;
+  phrase_max_length: number;
 };
 
 export function toProduct(p: DbProduct): Product {
@@ -25,7 +26,10 @@ export function toProduct(p: DbProduct): Product {
   const product: Product = { id: p.id, name: p.name, description: p.description, price: p.price, image: images[0] ?? null, images };
   if (p.tag) product.tag = p.tag;
   if (p.topping_ids?.length) product.toppingIds = p.topping_ids;
-  if (p.phrase_enabled) product.phraseEnabled = true;
+  if (p.phrase_enabled) {
+    product.phraseEnabled = true;
+    product.phraseMaxLength = p.phrase_max_length;
+  }
   return product;
 }
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { itemsTotal, priceWebItems, webOrderSchema } from "./orders";
 
-const products = [{ id: "caja", name: "Caja", price: 30000, active: true, topping_ids: ["oreo"], phrase_enabled: true }];
+const products = [{ id: "caja", name: "Caja", price: 30000, active: true, topping_ids: ["oreo"], phrase_enabled: true, phrase_max_length: 12 }];
 const toppings = [{ id: "oreo", name: "Oreo", price: 2000, active: true }, { id: "mani", name: "Maní", price: 1000, active: true }];
 
 describe("orders", () => {
@@ -17,6 +17,13 @@ describe("orders", () => {
     const items = priceWebItems([{ productId: "caja", toppingId: "oreo", phrase: "Te amo", quantity: 2 }], products, toppings);
     expect(itemsTotal(items)).toBe(64000);
     expect(items[0]?.name).toBe('Caja + Oreo · Frase: "Te amo"');
+  });
+  it("accepts a phrase with exactly the product's 12-character limit", () => {
+    const items = priceWebItems([{ productId: "caja", phrase: "123456789012", quantity: 1 }], products, toppings);
+    expect(items[0]?.name).toBe('Caja · Frase: "123456789012"');
+  });
+  it("rejects a 13-character phrase when the product allows 12", () => {
+    expect(() => priceWebItems([{ productId: "caja", phrase: "1234567890123", quantity: 1 }], products, toppings)).toThrow("La frase supera el límite del producto");
   });
   it("rejects a topping not enabled for the product", () => {
     expect(() => priceWebItems([{ productId: "caja", toppingId: "mani", quantity: 1 }], products, toppings)).toThrow();
