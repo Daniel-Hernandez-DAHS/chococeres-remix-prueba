@@ -9,6 +9,8 @@
 - [x] Título/descripción de la página
 - [x] Límite de frase configurable por producto (1 a 30 caracteres)
 - [x] Botones de WhatsApp e instalación «¡Antójate aquí!» en el pie de la tienda
+- [x] Convertir «Chats» en «Clientes» con compras de los últimos 30 días
+- [x] Sorteo aleatorio por días hacia atrás y estados de pedido, con una oportunidad por compra
 - [x] Pruebas de reglas (total, mensaje, fecha mínima, teléfono)
 - [x] Quitar fotos generadas; espacios para fotos
 - [ ] Bloqueado: logo real — el cliente lo sube después

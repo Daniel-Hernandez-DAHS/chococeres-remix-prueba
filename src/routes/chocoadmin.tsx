@@ -18,7 +18,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { OrdersPanel } from "@/components/admin/OrdersPanel";
 import { PanelsDialog } from "@/components/admin/PanelsDialog";
 import { SettingsPanel } from "@/components/admin/SettingsPanel";
-import { ChatsPanel } from "@/components/admin/ChatsPanel";
+import { ClientsPanel } from "@/components/admin/ClientsPanel";
 import { catalogsQuery } from "@/lib/catalogs-db";
 import { toppingsQuery } from "@/lib/toppings";
 import { supabase } from "@/integrations/supabase/client";
@@ -280,7 +280,7 @@ async function removeStoredPhotos(urls: string[]) {
 const emptyDraft: Draft = { name: "", description: "", price: "", tag: "", catalogs: ["general"], toppingIds: [], active: true, images: [], originalImages: [], files: [], phraseEnabled: false, phraseMaxLength: 30 };
 
 function ProductsPanel({ email, onSignOut, isSuperAdmin }: { email: string; onSignOut: () => void; isSuperAdmin: boolean }) {
-  const [tab, setTab] = useState<"productos" | "pedidos" | "chats" | "configuracion" | "cuentas">("pedidos");
+  const [tab, setTab] = useState<"productos" | "pedidos" | "clientes" | "configuracion" | "cuentas">("pedidos");
   const qc = useQueryClient();
   const { data: products = [], isLoading } = useQuery(adminProductsQuery);
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -374,19 +374,19 @@ function ProductsPanel({ email, onSignOut, isSuperAdmin }: { email: string; onSi
       <main className="mx-auto max-w-5xl px-5 py-6">
         {(
           <div className="mb-6 inline-flex flex-wrap rounded-full bg-secondary p-1">
-            {(isSuperAdmin ? (["pedidos", "chats", "productos", "configuracion", "cuentas"] as const) : (["pedidos", "chats", "productos", "configuracion"] as const)).map((t) => (
+            {(isSuperAdmin ? (["pedidos", "clientes", "productos", "configuracion", "cuentas"] as const) : (["pedidos", "clientes", "productos", "configuracion"] as const)).map((t) => (
               <button
                 key={t}
                 type="button"
                 onClick={() => setTab(t)}
                 className={`rounded-full px-4 py-1.5 text-sm font-semibold ${tab === t ? "bg-card text-chocolate shadow-card" : "text-muted-foreground"}`}
               >
-                {{ productos: "Productos", pedidos: "Pedidos", chats: "Chats", configuracion: "Configuración", cuentas: "Cuentas" }[t]}
+                {{ productos: "Productos", pedidos: "Pedidos", clientes: "Clientes", configuracion: "Configuración", cuentas: "Cuentas" }[t]}
               </button>
             ))}
           </div>
         )}
-        {tab === "cuentas" && isSuperAdmin ? <AccountsPanel /> : tab === "pedidos" ? <OrdersPanel /> : tab === "chats" ? <ChatsPanel /> : tab === "configuracion" ? <SettingsPanel /> : (<>
+        {tab === "cuentas" && isSuperAdmin ? <AccountsPanel /> : tab === "pedidos" ? <OrdersPanel /> : tab === "clientes" ? <ClientsPanel /> : tab === "configuracion" ? <SettingsPanel /> : (<>
         <div className="mb-5 flex flex-wrap items-center gap-2">
           {[{ slug: "todos", menuLabel: "Todos" }, ...catalogs].map((c) => (
             <Button key={c.slug} size="sm" variant={filter === c.slug ? "default" : "outline"} onClick={() => setFilter(c.slug)}>
