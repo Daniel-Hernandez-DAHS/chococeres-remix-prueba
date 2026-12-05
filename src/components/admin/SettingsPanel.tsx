@@ -14,6 +14,7 @@ import { adminIconPath, logoPathFromUrl } from "@/lib/logo-paths";
 
 import { LogoCropDialog } from "./LogoCropDialog";
 import { ToppingsManager } from "./ToppingsManager";
+import { ChocolateDrip } from "@/components/catalog/ChocolateDrip";
 
 export const MAX_SLOGAN = 250;
 
@@ -85,6 +86,8 @@ export function SettingsPanel() {
       }
       const row = {
         background_url,
+        drip_enabled: f.drip_enabled,
+        drip_style: f.drip_style === "ondas" ? "ondas" : "organico",
         whatsapp_number: digits,
         whatsapp_display: formatDisplay(digits),
         highlight_1: f.highlight_1.trim().slice(0, 40),
@@ -186,6 +189,29 @@ export function SettingsPanel() {
               <li>Se aplica igual en todos los catálogos. Recuerda pulsar «Guardar cambios».</li>
             </ul>
           </div>
+        </section>
+        <section className="space-y-3">
+          <h2 className="font-display text-lg font-semibold text-chocolate">Borde de chocolate</h2>
+          <label className="flex items-center gap-2 text-sm font-medium">
+            <input type="checkbox" className="size-4 accent-[var(--primary)]" checked={form.drip_enabled} onChange={(e) => setForm({ ...form, drip_enabled: e.target.checked })} />
+            Mostrar el borde de chocolate en la portada
+          </label>
+          {form.drip_enabled && (
+            <div className="grid gap-2 sm:grid-cols-2">
+              {([["organico", "Chorreado clásico"], ["ondas", "Ondas suaves"]] as const).map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => setForm({ ...form, drip_style: value })}
+                  aria-pressed={form.drip_style === value}
+                  className={`overflow-hidden rounded-2xl border-2 bg-background text-left ${form.drip_style === value ? "border-primary" : "border-border"}`}
+                >
+                  <ChocolateDrip className="h-12" variant={value} />
+                  <span className="block px-3 py-2 text-sm font-semibold text-chocolate">{label}</span>
+                </button>
+              ))}
+            </div>
+          )}
         </section>
         <section className="space-y-3">
           <h2 className="font-display text-lg font-semibold text-chocolate">Portada de la página principal</h2>

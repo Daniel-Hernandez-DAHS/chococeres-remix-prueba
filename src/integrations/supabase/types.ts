@@ -187,6 +187,8 @@ export type Database = {
         Row: {
           background_url: string | null
           bank_accounts: string
+          drip_enabled: boolean
+          drip_style: string
           hero_badge: string
           hero_title: string
           highlight_1: string
@@ -205,6 +207,8 @@ export type Database = {
         Insert: {
           background_url?: string | null
           bank_accounts?: string
+          drip_enabled?: boolean
+          drip_style?: string
           hero_badge?: string
           hero_title?: string
           highlight_1?: string
@@ -222,6 +226,8 @@ export type Database = {
         Update: {
           background_url?: string | null
           bank_accounts?: string
+          drip_enabled?: boolean
+          drip_style?: string
           hero_badge?: string
           hero_title?: string
           highlight_1?: string

@@ -24,7 +24,9 @@ export function Hero({ catalog }: { catalog: Catalog }) {
           <div className="absolute inset-0 -z-10 bg-hero-fade" />
         </>
       )}
-      <ChocolateDrip className="h-14 md:h-20" />
+      {settings.drip_enabled && (
+        <ChocolateDrip className="h-14 md:h-20" variant={settings.drip_style === "ondas" ? "ondas" : "organico"} />
+      )}
       <StarField />
       <div className="mx-auto flex min-h-[80svh] max-w-3xl flex-col items-center justify-center px-5 pb-16 pt-8 text-center md:min-h-[72vh]">
         <BrandMark className="mb-6 text-3xl md:text-4xl" />
