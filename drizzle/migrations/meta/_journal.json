@@ -78,6 +78,13 @@
       "when": 1796505379907,
       "tag": "0010_site_drip_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796610493719,
+      "tag": "0011_expand_chocolate_drip_designs",
+      "breakpoints": true
     }
   ]
 }

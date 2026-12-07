@@ -1,6 +1,7 @@
 import { MapPin } from "lucide-react";
 
 import { brand } from "@/data/brand";
+import { normalizeDripStyle } from "@/lib/drip";
 import { useSiteSettings } from "@/lib/settings";
 import type { Catalog } from "@/data/catalogs";
 
@@ -25,7 +26,11 @@ export function Hero({ catalog }: { catalog: Catalog }) {
         </>
       )}
       {settings.drip_enabled && (
-        <ChocolateDrip className="h-14 md:h-20" variant={settings.drip_style === "ondas" ? "ondas" : "organico"} />
+        <ChocolateDrip
+          className="h-14 md:h-20"
+          variant={normalizeDripStyle(settings.drip_style)}
+          customUrl={settings.drip_custom_url}
+        />
       )}
       <StarField />
       <div className="mx-auto flex min-h-[80svh] max-w-3xl flex-col items-center justify-center px-5 pb-16 pt-8 text-center md:min-h-[72vh]">

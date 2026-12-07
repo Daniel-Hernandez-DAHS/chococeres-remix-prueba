@@ -11,6 +11,7 @@
 - [x] Botones de WhatsApp e instalación «¡Antójate aquí!» en el pie de la tienda
 - [x] Convertir «Chats» en «Clientes» con compras de los últimos 30 días
 - [x] Sorteo aleatorio por días hacia atrás y estados de pedido, con una oportunidad por compra
+- [ ] Cuatro estilos de borde de chocolate y diseño propio en PNG o SVG desde Configuración
 - [x] Pruebas de reglas (total, mensaje, fecha mínima, teléfono)
 - [x] Quitar fotos generadas; espacios para fotos
 - [ ] Bloqueado: logo real — el cliente lo sube después

@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { defaultSettings, settingsQuery, type SiteSettings } from "@/lib/settings";
+import { DRIP_STYLES, dripFileExtension, normalizeDripStyle, validateDripFile } from "@/lib/drip";
 
 import { adminIconPath, logoPathFromUrl } from "@/lib/logo-paths";
 
@@ -35,12 +36,27 @@ export function SettingsPanel() {
   const [rawLogo, setRawLogo] = useState<File | null>(null);
   const [bgFile, setBgFile] = useState<File | null>(null);
   const [bgPreview, setBgPreview] = useState<string | null>(null);
+  const [dripFile, setDripFile] = useState<File | null>(null);
+  const [dripPreview, setDripPreview] = useState<string | null>(null);
   useEffect(() => {
     if (!bgFile) { setBgPreview(null); return; }
     const url = URL.createObjectURL(bgFile);
     setBgPreview(url);
     return () => URL.revokeObjectURL(url);
   }, [bgFile]);
+  useEffect(() => {
+    if (!dripFile) { setDripPreview(null); return; }
+    const url = URL.createObjectURL(dripFile);
+    setDripPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [dripFile]);
+  const pickDrip = (file: File | undefined) => {
+    if (!file) return;
+    const error = validateDripFile(file);
+    if (error) { toast.error(error); return; }
+    setDripFile(file);
+    setForm((current) => ({ ...current, drip_style: "personalizado" }));
+  };
   const pickBackground = (file: File | undefined) => {
     if (!file) return;
     if (!/^image\/(jpeg|png|webp)$/.test(file.type)) { toast.error("Usa una imagen JPG, PNG o WEBP"); return; }
@@ -64,6 +80,7 @@ export function SettingsPanel() {
       if (!f.payment_message.trim()) throw new Error("Escribe el mensaje del anticipo");
       if (!f.hero_badge.trim() || !f.hero_title.trim()) throw new Error("Completa la insignia y el título de la portada");
       if (f.slogan.trim().length > MAX_SLOGAN) throw new Error(`El slogan admite máximo ${MAX_SLOGAN} caracteres`);
+      if (f.drip_style === "personalizado" && !dripFile && !f.drip_custom_url) throw new Error("Sube un diseño propio o elige uno de los estilos");
       let logo_url = f.logo_url;
       if (logoFile) {
         const path = `branding/logo-${Date.now()}.png`;
@@ -84,10 +101,23 @@ export function SettingsPanel() {
         if (signed.error) throw new Error("No se pudo guardar el fondo");
         background_url = signed.data.signedUrl;
       }
+      let drip_custom_url = f.drip_custom_url;
+      if (dripFile) {
+        const extension = dripFileExtension(dripFile);
+        if (!extension) throw new Error("Usa una imagen PNG con transparencia o un archivo SVG");
+        const path = `branding/drip-custom-${Date.now()}.${extension}`;
+        const contentType = extension === "svg" ? "image/svg+xml" : "image/png";
+        const up = await supabase.storage.from("product-images").upload(path, dripFile, { contentType });
+        if (up.error) throw new Error("No se pudo subir el diseño del borde");
+        const signed = await supabase.storage.from("product-images").createSignedUrl(path, 60 * 60 * 24 * 365 * 10);
+        if (signed.error) throw new Error("No se pudo guardar el diseño del borde");
+        drip_custom_url = signed.data.signedUrl;
+      }
       const row = {
         background_url,
         drip_enabled: f.drip_enabled,
-        drip_style: f.drip_style === "ondas" ? "ondas" : "organico",
+        drip_style: normalizeDripStyle(f.drip_style),
+        drip_custom_url,
         whatsapp_number: digits,
         whatsapp_display: formatDisplay(digits),
         highlight_1: f.highlight_1.trim().slice(0, 40),
@@ -106,10 +136,12 @@ export function SettingsPanel() {
       if (error) throw new Error("No se pudo guardar");
       const old = logoPathFromUrl(data?.logo_url ?? null);
       const oldBg = logoPathFromUrl(data?.background_url ?? null);
+      const oldDrip = logoPathFromUrl(data?.drip_custom_url ?? null);
       if (oldBg && data?.background_url !== background_url) await supabase.storage.from("product-images").remove([oldBg]).catch(() => undefined);
+      if (oldDrip && data?.drip_custom_url !== drip_custom_url) await supabase.storage.from("product-images").remove([oldDrip]).catch(() => undefined);
       if (old && data?.logo_url !== logo_url) await supabase.storage.from("product-images").remove([old, adminIconPath(old)]).catch(() => undefined);
     },
-    onSuccess: () => { toast.success("Configuración guardada"); setLogoFile(null); setAdminIcon(null); setBgFile(null); qc.invalidateQueries({ queryKey: ["site-settings"] }); },
+    onSuccess: () => { toast.success("Configuración guardada"); setLogoFile(null); setAdminIcon(null); setBgFile(null); setDripFile(null); qc.invalidateQueries({ queryKey: ["site-settings"] }); },
     onError: (e: Error) => toast.error(e.message),
   });
 
@@ -123,6 +155,7 @@ export function SettingsPanel() {
 
   const shownLogo = logoPreview ?? form.logo_url;
   const shownBg = bgPreview ?? form.background_url;
+  const shownDrip = dripPreview ?? form.drip_custom_url;
 
   return (
     <div className="grid max-w-xl gap-6">
@@ -190,27 +223,68 @@ export function SettingsPanel() {
             </ul>
           </div>
         </section>
-        <section className="space-y-3">
+        <section className="space-y-4">
           <h2 className="font-display text-lg font-semibold text-chocolate">Borde de chocolate</h2>
           <label className="flex items-center gap-2 text-sm font-medium">
             <input type="checkbox" className="size-4 accent-[var(--primary)]" checked={form.drip_enabled} onChange={(e) => setForm({ ...form, drip_enabled: e.target.checked })} />
             Mostrar el borde de chocolate en la portada
           </label>
           {form.drip_enabled && (
-            <div className="grid gap-2 sm:grid-cols-2">
-              {([["organico", "Chorreado clásico"], ["ondas", "Ondas suaves"]] as const).map(([value, label]) => (
-                <button
-                  key={value}
-                  type="button"
-                  onClick={() => setForm({ ...form, drip_style: value })}
-                  aria-pressed={form.drip_style === value}
-                  className={`overflow-hidden rounded-2xl border-2 bg-background text-left ${form.drip_style === value ? "border-primary" : "border-border"}`}
-                >
-                  <ChocolateDrip className="h-12" variant={value} />
-                  <span className="block px-3 py-2 text-sm font-semibold text-chocolate">{label}</span>
-                </button>
-              ))}
-            </div>
+            <>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {DRIP_STYLES.map(({ value, label }) => (
+                  <button
+                    key={value}
+                    type="button"
+                    onClick={() => setForm({ ...form, drip_style: value })}
+                    aria-pressed={form.drip_style === value}
+                    className={`overflow-hidden rounded-2xl border-2 bg-background text-left ${form.drip_style === value ? "border-primary" : "border-border"}`}
+                  >
+                    <ChocolateDrip className="h-12" variant={value} />
+                    <span className="block px-3 py-2 text-sm font-semibold text-chocolate">{label}</span>
+                  </button>
+                ))}
+              </div>
+              <div className="space-y-3 rounded-2xl border bg-background p-3">
+                <div>
+                  <h3 className="font-display font-semibold text-chocolate">Diseño propio</h3>
+                  <p className="text-xs text-muted-foreground">Sube un borde distinto para la parte superior de la portada.</p>
+                </div>
+                <div className="overflow-hidden rounded-xl border bg-card">
+                  {shownDrip ? (
+                    <ChocolateDrip className="h-16" variant="personalizado" customUrl={shownDrip} />
+                  ) : (
+                    <p className="grid h-16 place-items-center px-3 text-center text-xs text-muted-foreground">Aún no has subido un diseño propio</p>
+                  )}
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Button type="button" variant="outline" asChild>
+                    <label className="cursor-pointer">
+                      <ImagePlus /> {shownDrip ? "Cambiar diseño" : "Subir diseño"}
+                      <input type="file" accept="image/png,image/svg+xml,.png,.svg" className="sr-only" onChange={(e) => { pickDrip(e.target.files?.[0]); e.target.value = ""; }} />
+                    </label>
+                  </Button>
+                  {shownDrip && form.drip_style !== "personalizado" && (
+                    <Button type="button" variant="outline" onClick={() => setForm({ ...form, drip_style: "personalizado" })}>Usar diseño propio</Button>
+                  )}
+                  {shownDrip && (
+                    <Button type="button" variant="ghost" size="sm" onClick={() => { setDripFile(null); setForm({ ...form, drip_custom_url: null, drip_style: form.drip_style === "personalizado" ? "organico" : form.drip_style }); }}>
+                      <Trash2 /> Quitar diseño propio
+                    </Button>
+                  )}
+                </div>
+                <div className="rounded-xl bg-secondary/60 p-3 text-xs text-muted-foreground">
+                  <p className="font-semibold text-chocolate">Requisitos del diseño</p>
+                  <ul className="mt-1 list-disc space-y-0.5 pl-4">
+                    <li>Archivo PNG con fondo transparente o SVG.</li>
+                    <li>Peso máximo 300 KB.</li>
+                    <li>Formato panorámico horizontal; tamaño sugerido 1440 × 140 px.</li>
+                    <li>El diseño debe ocupar todo el borde superior y dejar las puntas completas.</li>
+                    <li>Pulsa «Guardar cambios» para aplicarlo en todos los catálogos.</li>
+                  </ul>
+                </div>
+              </div>
+            </>
           )}
         </section>
         <section className="space-y-3">
