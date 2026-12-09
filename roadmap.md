@@ -12,6 +12,7 @@
 - [x] Convertir «Chats» en «Clientes» con compras de los últimos 30 días
 - [x] Sorteo aleatorio por días hacia atrás y estados de pedido, con una oportunidad por compra
 - [x] Cuatro estilos de borde de chocolate y diseño propio en PNG o SVG desde Configuración
+- [x] Lápiz para editar pedidos completos, notas internas y teléfono con enlace de WhatsApp actualizado
 - [x] Pruebas de reglas (total, mensaje, fecha mínima, teléfono)
 - [x] Quitar fotos generadas; espacios para fotos
 - [ ] Bloqueado: logo real — el cliente lo sube después

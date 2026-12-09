@@ -3,18 +3,20 @@ import {
   addMonths, eachDayOfInterval, endOfMonth, endOfWeek, format, isSameDay, isSameMonth, parseISO, startOfMonth, startOfWeek,
 } from "date-fns";
 import { es } from "date-fns/locale";
-import { ChevronLeft, ChevronRight, MapPin, MessageCircle, Minus, Plus, Trash2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, MapPin, MessageCircle, Minus, Pencil, Plus, Trash2 } from "lucide-react";
 import { type FormEvent, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Search } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
-import { formatCOP, normalizePhone } from "@/lib/order";
+import { buildOrderUpdate, copyOrderItems, orderWhatsAppUrl } from "@/lib/order-edit";
+import { formatCOP } from "@/lib/order";
 import { type DbOrder, itemsTotal, type OrderItem, type OrderStatus, STATUS_LABELS } from "@/lib/orders";
 import { adminProductsQuery } from "@/lib/products-db";
 import { cn } from "@/lib/utils";
@@ -28,6 +30,7 @@ export function OrdersPanel() {
   const [selected, setSelected] = useState(() => new Date());
   const [filter, setFilter] = useState<"all" | OrderStatus>("all");
   const [creating, setCreating] = useState(false);
+  const [editing, setEditing] = useState<DbOrder | null>(null);
   const [search, setSearch] = useState("");
   const term = search.trim().replace(/[%,()]/g, "");
   const { data: found = [] } = useQuery({
@@ -149,12 +152,21 @@ export function OrdersPanel() {
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
           {shown.map((o) => (
-            <OrderCard key={o.id} order={o} onStatus={(status) => setStatus.mutate({ id: o.id, status })} onDelete={() => {
+            <OrderCard key={o.id} order={o} onEdit={() => setEditing(o)} onStatus={(status) => setStatus.mutate({ id: o.id, status })} onDelete={() => {
               if (confirm(`¿Eliminar el pedido de ${o.customer_name || o.phone}?`)) remove.mutate(o.id);
             }} />
           ))}
         </div>
       )}
+      <Dialog open={editing !== null} onOpenChange={(open) => { if (!open) setEditing(null); }}>
+        <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto" aria-describedby={undefined}>
+          <DialogTitle className="font-display text-chocolate">Editar pedido</DialogTitle>
+          {editing && <ManualOrderForm key={editing.id} order={editing} initialDate={parseISO(editing.delivery_date)}
+            onClose={() => setEditing(null)} onSaved={(date) => {
+              setSelected(parseISO(date)); setMonth(startOfMonth(parseISO(date))); setSearch(""); setFilter("all");
+            }} />}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
@@ -168,7 +180,7 @@ function Stat({ label, value, className }: { label: string; value: number; class
   );
 }
 
-function OrderCard({ order: o, onStatus, onDelete }: { order: DbOrder; onStatus: (s: OrderStatus) => void; onDelete: () => void }) {
+function OrderCard({ order: o, onStatus, onDelete, onEdit }: { order: DbOrder; onStatus: (s: OrderStatus) => void; onDelete: () => void; onEdit: () => void }) {
   const delivered = o.status === "delivered";
   return (
     <article
@@ -188,10 +200,13 @@ function OrderCard({ order: o, onStatus, onDelete }: { order: DbOrder; onStatus:
             {o.customer_name || "Sin nombre"}
           </h4>
         </div>
-        <Button variant="ghost" size="icon" aria-label="Eliminar pedido" onClick={onDelete}><Trash2 /></Button>
+        <div className="flex shrink-0 gap-1">
+          <Button variant="ghost" size="icon" aria-label="Editar pedido" title="Editar pedido" onClick={onEdit}><Pencil /></Button>
+          <Button variant="ghost" size="icon" aria-label="Eliminar pedido" onClick={onDelete}><Trash2 /></Button>
+        </div>
       </div>
       <a
-        href={`https://wa.me/57${o.phone}`}
+        href={orderWhatsAppUrl(o.phone)}
         target="_blank"
         rel="noopener noreferrer"
         className="inline-flex w-fit items-center gap-2 rounded-full bg-whatsapp px-3 py-1.5 text-sm font-semibold text-white"
@@ -232,11 +247,14 @@ function OrderCard({ order: o, onStatus, onDelete }: { order: DbOrder; onStatus:
   );
 }
 
-function ManualOrderForm({ initialDate, onClose }: { initialDate: Date; onClose: () => void }) {
+function ManualOrderForm({ initialDate, onClose, order, onSaved }: { initialDate: Date; onClose: () => void; order?: DbOrder; onSaved?: (date: string) => void }) {
   const qc = useQueryClient();
   const { data: products = [] } = useQuery(adminProductsQuery);
-  const [f, setF] = useState({ name: "", phone: "", date: ymd(initialDate), address: "", references: "", giftNote: "", notes: "" });
-  const [items, setItems] = useState<OrderItem[]>([]);
+  const [f, setF] = useState({ name: order?.customer_name ?? "", phone: order?.phone ?? "", date: order?.delivery_date ?? ymd(initialDate),
+    address: order?.address ?? "", references: order?.references_note ?? "", giftNote: order?.gift_note ?? "", notes: order?.notes ?? "",
+    title: order?.title ?? "Pedido manual", filling: order?.filling ?? "" });
+  const [status, setStatusValue] = useState<OrderStatus>(order?.status ?? "pending");
+  const [items, setItems] = useState<OrderItem[]>(() => copyOrderItems(order?.items ?? []));
   const [pick, setPick] = useState("");
   const total = useMemo(() => itemsTotal(items), [items]);
 
@@ -251,22 +269,20 @@ function ManualOrderForm({ initialDate, onClose }: { initialDate: Date; onClose:
 
   const save = useMutation({
     mutationFn: async () => {
-      const phone = normalizePhone(f.phone);
-      if (!f.name.trim()) throw new Error("Escribe el nombre del cliente");
-      if (!/^\d{10}$/.test(phone)) throw new Error("Escribe un teléfono de 10 dígitos");
-      if (!f.date) throw new Error("Elige la fecha de entrega");
-      if (items.length === 0) throw new Error("Agrega al menos un producto");
-      const notes = f.notes.trim();
-      const { error } = await supabase.from("orders").insert({
-        source: "manual", status: "pending", customer_name: f.name.trim().slice(0, 60), phone,
-        address: f.address.trim().slice(0, 150), references_note: f.references.trim().slice(0, 200),
-        delivery_date: f.date, items, total, gift_note: f.giftNote.trim().slice(0, 200),
-        notes: notes.slice(0, 300), title: "Pedido manual",
-      });
-      if (error) throw new Error("No se pudo guardar el pedido");
+      const payload = buildOrderUpdate({ ...f, status, items });
+      const query = order
+        ? supabase.from("orders").update(payload).eq("id", order.id)
+        : supabase.from("orders").insert({ ...payload, source: "manual", status: "pending" });
+      const { data, error } = await query.select("id").single();
+      if (error || !data) throw new Error("No se pudo guardar el pedido");
     },
-    onSuccess: () => { toast.success("Pedido guardado"); qc.invalidateQueries({ queryKey: ["orders"] }); onClose(); },
-    onError: (e: Error) => toast.error(e.message),
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ["orders"] });
+      toast.success(order ? "Pedido actualizado" : "Pedido guardado");
+      onSaved?.(f.date);
+      onClose();
+    },
+    onError: (e: Error) => toast.error("issues" in e ? "Revisa los campos: nombre, teléfono, fecha y productos válidos." : e.message),
   });
 
   const input = (key: keyof typeof f, label: string, props: Record<string, unknown> = {}) => (
@@ -278,10 +294,20 @@ function ManualOrderForm({ initialDate, onClose }: { initialDate: Date; onClose:
 
   return (
     <form onSubmit={(e: FormEvent) => { e.preventDefault(); save.mutate(); }} className="mx-auto max-w-xl space-y-5">
-      <div className="flex items-center gap-2">
+      {!order && <div className="flex items-center gap-2">
         <Button type="button" variant="ghost" size="icon" aria-label="Volver a la agenda" onClick={onClose}><ChevronLeft /></Button>
         <h2 className="font-display text-xl font-semibold text-chocolate">Nuevo pedido manual</h2>
-      </div>
+      </div>}
+      {order && <div className="space-y-3">
+        {input("title", "Título del pedido", { maxLength: 80 })}
+        <div className="space-y-1.5">
+          <Label htmlFor="mo-status">Estado del pedido</Label>
+          <Select value={status} onValueChange={(value) => { if (value === "pending" || value === "confirmed" || value === "delivered") setStatusValue(value); }}>
+            <SelectTrigger id="mo-status" className="w-full"><SelectValue /></SelectTrigger>
+            <SelectContent>{(["pending", "confirmed", "delivered"] as const).map((value) => <SelectItem key={value} value={value}>{STATUS_LABELS[value]}</SelectItem>)}</SelectContent>
+          </Select>
+        </div>
+      </div>}
 
       <section className="space-y-3 rounded-3xl border bg-card p-4 shadow-card">
         <h3 className="font-display font-semibold text-chocolate">Datos del cliente</h3>
@@ -299,10 +325,17 @@ function ManualOrderForm({ initialDate, onClose }: { initialDate: Date; onClose:
       <section className="space-y-3 rounded-3xl border bg-card p-4 shadow-card">
         <h3 className="font-display font-semibold text-chocolate">Pedido</h3>
         {items.map((i, idx) => (
-          <div key={i.name} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+          <div key={idx} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
             <div className="min-w-0">
-              <p className="truncate font-semibold">{i.name}</p>
-              <p className="text-xs text-muted-foreground">{formatCOP(i.price)}</p>
+              {order ? <div className="space-y-2">
+                <Label htmlFor={`mo-item-${idx}`}>Producto, relleno y frase</Label>
+                <Textarea id={`mo-item-${idx}`} rows={2} maxLength={120} value={i.name}
+                  onChange={(e) => setItems((list) => list.map((item, j) => j === idx ? { ...item, name: e.target.value } : item))} />
+                <Label htmlFor={`mo-price-${idx}`}>Precio unitario (COP)</Label>
+                <Input id={`mo-price-${idx}`} type="number" inputMode="numeric" min={0} max={10000000} step={1} value={i.price}
+                  onChange={(e) => setItems((list) => list.map((item, j) => j === idx ? { ...item, price: Number(e.target.value) } : item))} />
+              </div> : <><p className="truncate font-semibold">{i.name}</p>
+                <p className="text-xs text-muted-foreground">{formatCOP(i.price)}</p></>}
             </div>
             <div className="flex items-center gap-2">
               <Button type="button" variant="outline" size="icon" aria-label={`Quitar uno de ${i.name}`}
@@ -319,20 +352,24 @@ function ManualOrderForm({ initialDate, onClose }: { initialDate: Date; onClose:
             {products.map((p) => <SelectItem key={p.id} value={p.id}>{p.name} · {formatCOP(p.price)}</SelectItem>)}
           </SelectContent>
         </Select>
+        {order && f.filling && input("filling", "Relleno o color", { maxLength: 200 })}
         <div className="space-y-1.5">
           <Label htmlFor="mo-gift">Dedicatoria</Label>
           <Textarea id="mo-gift" rows={2} maxLength={200} value={f.giftNote} onChange={(e) => setF({ ...f, giftNote: e.target.value })} />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="mo-notes">Comentarios (uso interno)</Label>
-          <Textarea id="mo-notes" rows={2} maxLength={250} value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} />
+          <Textarea id="mo-notes" rows={3} maxLength={300} value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} />
           <p className="text-xs text-muted-foreground">No lo ve el cliente.</p>
         </div>
       </section>
 
-      <div className="flex items-center justify-between rounded-3xl bg-chocolate p-4 text-chocolate-foreground">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-chocolate p-4 text-chocolate-foreground">
         <span className="font-display text-lg font-semibold">Total {formatCOP(total)}</span>
-        <Button type="submit" variant="secondary" disabled={save.isPending}>{save.isPending ? "Guardando..." : "Guardar pedido"}</Button>
+        <div className="flex flex-wrap gap-2">
+          {order && <Button type="button" variant="secondary" disabled={save.isPending} onClick={onClose}>Cancelar</Button>}
+          <Button type="submit" variant="secondary" disabled={save.isPending}>{save.isPending ? "Guardando..." : order ? "Guardar cambios" : "Guardar pedido"}</Button>
+        </div>
       </div>
     </form>
   );
