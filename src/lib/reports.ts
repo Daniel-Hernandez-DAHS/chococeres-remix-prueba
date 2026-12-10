@@ -67,8 +67,9 @@ export type ReportSummary = {
   series: { label: string; key: string; sales: number; orders: number }[];
 };
 
-/** Aggregates orders whose delivery date falls within the range. Sales, ranking and chart use confirmed + delivered orders only. */
-export function summarizeReport(orders: ReportOrder[], period: ReportPeriod, range: { start: string; end: string }): ReportSummary {
+/** Aggregates orders whose delivery date falls within the range. Sales, ranking and chart use confirmed + delivered orders, plus pending when includePending. Months chart by weeks (days 1–7, 8–14…). */
+export function summarizeReport(orders: ReportOrder[], period: ReportPeriod, range: { start: string; end: string }, includePending = false): ReportSummary {
+  const counted: OrderStatus[] = includePending ? [...SALE_STATUSES, "pending"] : SALE_STATUSES;
   const inRange = orders.filter((o) => o.delivery_date >= range.start && o.delivery_date <= range.end);
   const counts: Record<OrderStatus, number> = { pending: 0, confirmed: 0, delivered: 0 };
   const products = new Map<string, { units: number; revenue: number }>();
@@ -79,6 +80,9 @@ export function summarizeReport(orders: ReportOrder[], period: ReportPeriod, ran
   if (period === "year") {
     const y = range.start.slice(0, 4);
     for (let i = 1; i <= 12; i++) series.set(`${y}-${pad(i)}`, { label: MONTHS[i - 1] ?? "", sales: 0, orders: 0 });
+  } else if (period === "month") {
+    const last = Number(range.end.slice(8, 10));
+    for (let w = 0; w * 7 < last; w++) series.set(`w${w}`, { label: `Sem ${w + 1}`, sales: 0, orders: 0 });
   } else {
     const [sy, sm, sd] = range.start.split("-").map(Number);
     for (let dt = new Date(sy ?? 0, (sm ?? 1) - 1, sd ?? 1); ymd(dt) <= range.end; dt.setDate(dt.getDate() + 1)) {
@@ -89,9 +93,9 @@ export function summarizeReport(orders: ReportOrder[], period: ReportPeriod, ran
   let sales = 0;
   for (const o of inRange) {
     counts[o.status] = (counts[o.status] ?? 0) + 1;
-    if (!SALE_STATUSES.includes(o.status)) continue;
+    if (!counted.includes(o.status)) continue;
     sales += o.total;
-    const bucket = series.get(period === "year" ? o.delivery_date.slice(0, 7) : o.delivery_date);
+    const bucket = series.get(period === "year" ? o.delivery_date.slice(0, 7) : period === "month" ? `w${Math.floor((Number(o.delivery_date.slice(8, 10)) - 1) / 7)}` : o.delivery_date);
     if (bucket) { bucket.sales += o.total; bucket.orders += 1; }
     for (const it of o.items ?? []) {
       const { product, topping } = parseItemName(it.name);

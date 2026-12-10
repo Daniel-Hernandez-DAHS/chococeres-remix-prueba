@@ -26,6 +26,13 @@ describe("reports", () => {
     ], "month", periodRange("month", new Date(2026, 11, 1)));
     expect(r.sales).toBe(50000);
     expect(r.counts).toEqual({ pending: 1, confirmed: 1, delivered: 1 });
+    expect(r.series.map((b) => b.label)).toEqual(["Sem 1", "Sem 2", "Sem 3", "Sem 4", "Sem 5"]);
+    expect(r.series[0]?.sales).toBe(50000);
+  });
+
+  it("includes pending orders in sales only when asked", () => {
+    const r = summarizeReport([order("a", "2026-12-05", "pending", 10000)], "day", periodRange("day", new Date(2026, 11, 5)), true);
+    expect(r.sales).toBe(10000);
   });
 
   it("ranks products and toppings from order lines", () => {
