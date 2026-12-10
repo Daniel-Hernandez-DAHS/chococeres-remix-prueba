@@ -30,3 +30,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Volcados de base de datos: contienen datos de clientes
+db/backup/
