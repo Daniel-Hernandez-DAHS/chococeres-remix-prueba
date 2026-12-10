@@ -28,5 +28,6 @@ describe("enlace de restablecimiento", () => {
     expect(safeOrigin("https://chococeres.lovable.app")).toBe("https://chococeres.lovable.app");
     expect(safeOrigin("https://evil.example.com")).toBe("https://chococeres.lovable.app");
     expect(safeOrigin("https://id-preview--2f9b9671-2664-43b7-83a2-adc2571e43d2.lovable.app")).toBe("https://id-preview--2f9b9671-2664-43b7-83a2-adc2571e43d2.lovable.app");
+    expect(safeOrigin("https://id-preview--45806d94-34d7-4590-92b5-99d018e8fd48.lovable.app")).toBe("https://id-preview--45806d94-34d7-4590-92b5-99d018e8fd48.lovable.app");
   });
 });
