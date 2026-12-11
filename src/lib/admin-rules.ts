@@ -17,7 +17,7 @@ export const newAdminSchema = z.object({
 export type NewAdmin = z.infer<typeof newAdminSchema>;
 
 const OFFICIAL_ORIGIN = "https://chococeres.lovable.app";
-const OFFICIAL_HOSTS = ["chococeres.lovable.app"];
+const OFFICIAL_HOSTS = ["chococeres.lovable.app", "chococeres-holiday-order-house.lovable.app"];
 /** Original project and this test remix: their previews may receive reset links. */
 const PROJECT_IDS = ["2f9b9671-2664-43b7-83a2-adc2571e43d2", "45806d94-34d7-4590-92b5-99d018e8fd48"];
 /** Only the official site, this project's previews or local dev may receive reset links. */
