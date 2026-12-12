@@ -8,8 +8,7 @@ import { formatCOP } from "@/lib/order";
 import { ORDER_STATUSES, STATUS_LABELS } from "@/lib/orders";
 import {
   PERIOD_LABELS, periodRange, REPORT_PERIODS, shiftAnchor, summarizeReport,
-  type ReportOrder, type ReportPeriod, type ReportSummary,
-} from "@/lib/reports";
+  type ReportOrder, type ReportPeriod, type ReportSummary, orderDate } from "@/lib/reports";
 
 const longDate = new Intl.DateTimeFormat("es-CO", { day: "numeric", month: "long", year: "numeric" });
 const shortDate = new Intl.DateTimeFormat("es-CO", { day: "numeric", month: "short" });
@@ -42,8 +41,9 @@ export function ReportsPanel() {
     queryFn: async (): Promise<ReportOrder[]> => {
       const { data, error } = await supabase.from("orders")
         .select("id, status, delivery_date, total, items, customer_name, phone, address, references_note, gift_note, notes, source, created_at")
-        .gte("delivery_date", prevRange.start).lte("delivery_date", range.end)
-        .order("delivery_date", { ascending: true });
+        .gte("created_at", new Date(`${prevRange.start}T00:00:00`).toISOString())
+        .lte("created_at", new Date(`${range.end}T23:59:59.999`).toISOString())
+        .order("created_at", { ascending: true });
       if (error) throw error;
       return data as unknown as ReportOrder[];
     },
@@ -60,7 +60,7 @@ export function ReportsPanel() {
   async function exportExcel() {
     try {
       const XLSX = await import("xlsx");
-      const inRange = orders.filter((o) => o.delivery_date >= range.start && o.delivery_date <= range.end);
+      const inRange = orders.filter((o) => orderDate(o) >= range.start && orderDate(o) <= range.end);
       const wb = XLSX.utils.book_new();
       const title = periodTitle(period, range);
       XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([
@@ -71,7 +71,7 @@ export function ReportsPanel() {
         ...ORDER_STATUSES.map((s) => [STATUS_LABELS[s], report.counts[s]]),
       ]), "Resumen");
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(inRange.map((o) => ({
-        "Fecha de entrega": o.delivery_date, Estado: STATUS_LABELS[o.status] ?? o.status, Cliente: o.customer_name, Teléfono: o.phone,
+        "Fecha de pedido": orderDate(o), "Fecha de entrega": o.delivery_date, Estado: STATUS_LABELS[o.status] ?? o.status, Cliente: o.customer_name, Teléfono: o.phone,
         Dirección: o.address, Referencias: o.references_note,
         Productos: (o.items ?? []).map((i) => `${i.quantity} x ${i.name}`).join("; "),
         Dedicatoria: o.gift_note, "Notas internas": o.notes, "Total (COP)": o.total, Origen: o.source === "manual" ? "Manual" : "Tienda",

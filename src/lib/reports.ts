@@ -50,6 +50,11 @@ export function shiftAnchor(period: ReportPeriod, anchor: Date, step: 1 | -1): D
   }
 }
 
+/** Date the order was placed (local day of created_at), the reference date for reports. */
+export function orderDate(o: { created_at: string }): string {
+  return ymd(new Date(o.created_at));
+}
+
 /** Splits an order line name like `Caja + Oreo · Frase: "x"` into product and topping. */
 export function parseItemName(name: string): { product: string; topping: string | null } {
   const base = name.split(" · ")[0] ?? name;
@@ -67,10 +72,10 @@ export type ReportSummary = {
   series: { label: string; key: string; sales: number; orders: number }[];
 };
 
-/** Aggregates orders whose delivery date falls within the range. Sales, ranking and chart use confirmed + delivered orders, plus pending when includePending. Months chart by weeks (days 1–7, 8–14…). */
+/** Aggregates orders whose order (creation) date falls within the range. Sales, ranking and chart use confirmed + delivered orders, plus pending when includePending. Months chart by weeks (days 1–7, 8–14…). */
 export function summarizeReport(orders: ReportOrder[], period: ReportPeriod, range: { start: string; end: string }, includePending = false): ReportSummary {
   const counted: OrderStatus[] = includePending ? [...SALE_STATUSES, "pending"] : SALE_STATUSES;
-  const inRange = orders.filter((o) => o.delivery_date >= range.start && o.delivery_date <= range.end);
+  const inRange = orders.filter((o) => orderDate(o) >= range.start && orderDate(o) <= range.end);
   const counts: Record<OrderStatus, number> = { pending: 0, confirmed: 0, delivered: 0 };
   const products = new Map<string, { units: number; revenue: number }>();
   const toppings = new Map<string, number>();
@@ -92,10 +97,11 @@ export function summarizeReport(orders: ReportOrder[], period: ReportPeriod, ran
 
   let sales = 0;
   for (const o of inRange) {
+    const day = orderDate(o);
     counts[o.status] = (counts[o.status] ?? 0) + 1;
     if (!counted.includes(o.status)) continue;
     sales += o.total;
-    const bucket = series.get(period === "year" ? o.delivery_date.slice(0, 7) : period === "month" ? `w${Math.floor((Number(o.delivery_date.slice(8, 10)) - 1) / 7)}` : o.delivery_date);
+    const bucket = series.get(period === "year" ? day.slice(0, 7) : period === "month" ? `w${Math.floor((Number(day.slice(8, 10)) - 1) / 7)}` : day);
     if (bucket) { bucket.sales += o.total; bucket.orders += 1; }
     for (const it of o.items ?? []) {
       const { product, topping } = parseItemName(it.name);

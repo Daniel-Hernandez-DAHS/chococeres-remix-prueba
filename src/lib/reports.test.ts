@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { parseItemName, periodRange, shiftAnchor, summarizeReport, type ReportOrder } from "./reports";
 
 function order(id: string, delivery_date: string, status: ReportOrder["status"], total: number, items: ReportOrder["items"] = []): ReportOrder {
-  return { id, status, delivery_date, total, items, customer_name: "Ana", phone: "3001234567", address: "", references_note: "", gift_note: "", notes: "", source: "web", created_at: "" };
+  return { id, status, delivery_date, total, items, customer_name: "Ana", phone: "3001234567", address: "", references_note: "", gift_note: "", notes: "", source: "web", created_at: `${delivery_date}T12:00:00` };
 }
 
 describe("reports", () => {
@@ -42,5 +42,11 @@ describe("reports", () => {
     ], "month", periodRange("month", new Date(2026, 11, 1)));
     expect(r.products[0]).toEqual({ name: "Trufa", units: 5, revenue: 2500 });
     expect(r.toppings).toEqual([{ name: "Oreo", units: 2 }]);
+  });
+
+  it("uses the order date, not the delivery date", () => {
+    const o = { ...order("a", "2026-12-05", "confirmed", 10000), delivery_date: "2027-01-10" };
+    expect(summarizeReport([o], "month", periodRange("month", new Date(2026, 11, 1))).sales).toBe(10000);
+    expect(summarizeReport([o], "month", periodRange("month", new Date(2027, 0, 1))).sales).toBe(0);
   });
 });
